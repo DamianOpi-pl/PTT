@@ -4,7 +4,10 @@
  */
 import axios from 'axios';
 
-const API_BASE_URL = 'http://localhost:8000/api';
+// Use relative URL to work with nginx proxy in production
+// In development, Vite proxy handles it (vite.config.js)
+// In production, nginx proxy handles it (nginx.conf)
+const API_BASE_URL = '/api';
 
 // Create axios instance with default config
 const api = axios.create({

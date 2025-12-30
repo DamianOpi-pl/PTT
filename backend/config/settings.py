@@ -186,9 +186,15 @@ SIMPLE_JWT = {
 # CORS CONFIGURATION
 # ==============================================================================
 
-CORS_ALLOWED_ORIGINS = os.getenv(
-    'CORS_ALLOWED_ORIGINS',
-    'http://localhost:5173,http://127.0.0.1:5173'
-).split(',')
+# In production, nginx proxy makes all requests same-origin
+# In development, allow localhost origins
+# Set CORS_ALLOW_ALL=False in .env to restrict origins
+if os.getenv('CORS_ALLOW_ALL', 'True') == 'True':
+    CORS_ALLOW_ALL_ORIGINS = True
+else:
+    CORS_ALLOWED_ORIGINS = os.getenv(
+        'CORS_ALLOWED_ORIGINS',
+        'http://localhost:5173,http://127.0.0.1:5173'
+    ).split(',')
 
 CORS_ALLOW_CREDENTIALS = True
