@@ -1,0 +1,13 @@
+.git/
+.gitignore
+*.md
+.DS_Store
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+node_modules/

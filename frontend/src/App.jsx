@@ -1,0 +1,85 @@
+/**
+ * Main App Component
+ */
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './services/authContext';
+import Login from './features/auth/Login';
+import Register from './features/auth/Register';
+import Transform from './features/transform/Transform';
+import History from './features/history/History';
+import Navbar from './components/Navbar';
+import Footer from './components/Footer';
+import './App.css';
+
+// Protected Route component
+function ProtectedRoute({ children }) {
+  const { isAuthenticated, loading } = useAuth();
+
+  if (loading) {
+    return <div className="loading">Loading...</div>;
+  }
+
+  return isAuthenticated ? children : <Navigate to="/login" />;
+}
+
+// Public Route component (redirect if logged in)
+function PublicRoute({ children }) {
+  const { isAuthenticated, loading } = useAuth();
+
+  if (loading) {
+    return <div className="loading">Loading...</div>;
+  }
+
+  return !isAuthenticated ? children : <Navigate to="/" />;
+}
+
+function AppRoutes() {
+  return (
+    <BrowserRouter>
+      <Navbar />
+      <Routes>
+        <Route
+          path="/login"
+          element={
+            <PublicRoute>
+              <Login />
+            </PublicRoute>
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            <PublicRoute>
+              <Register />
+            </PublicRoute>
+          }
+        />
+        {/* Transform page is public - no login required */}
+        <Route
+          path="/"
+          element={<Transform />}
+        />
+        {/* History requires authentication */}
+        <Route
+          path="/history"
+          element={
+            <ProtectedRoute>
+              <History />
+            </ProtectedRoute>
+          }
+        />
+      </Routes>
+      <Footer />
+    </BrowserRouter>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <AppRoutes />
+    </AuthProvider>
+  );
+}
+
+export default App;
