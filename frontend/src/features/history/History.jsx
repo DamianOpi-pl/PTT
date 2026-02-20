@@ -61,7 +61,8 @@ export default function History() {
     }
   };
 
-  const handleRerun = async (id) => {
+  // eslint-disable-next-line no-unused-vars
+  const handleRerun = async (_id) => {
     try {
       // This navigates to the main transform page
       // In a more complete implementation, we'd pass the rerun data

@@ -303,10 +303,6 @@
   position: relative;
 }
 
-.operations-sidebar-header {
-  display: none;
-}
-
 .operation-category {
   margin-bottom: 2.5rem;
   padding: 0 1.5rem;
