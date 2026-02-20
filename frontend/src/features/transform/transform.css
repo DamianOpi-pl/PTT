@@ -30,7 +30,7 @@
 .text-section {
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border);
-  padding: 2rem 3rem 3rem;
+  padding: var(--space-8) var(--space-12) var(--space-12);
 }
 
 .text-header {
@@ -430,7 +430,7 @@
 
 /* Operation Selector Section */
 .operation-selector-section {
-  padding: 2rem 3rem 1.5rem;
+  padding: var(--space-8) var(--space-12) var(--space-6);
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border);
 }
