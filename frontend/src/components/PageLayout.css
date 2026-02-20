@@ -1,0 +1,78 @@
+/* =============================================================
+   PageLayout — Max-width container with optional AdSense rail
+   ============================================================= */
+
+.page-layout {
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+}
+
+.page-layout-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.page-layout-ad-rail {
+  width: var(--ad-rail-width);
+  min-width: var(--ad-rail-width);
+  padding: var(--space-16) var(--space-4) var(--space-4);
+}
+
+.ad-rail-sticky {
+  position: sticky;
+  top: 80px;
+}
+
+.ad-slot {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.5;
+}
+
+.ad-slot-rectangle {
+  width: 300px;
+  height: 250px;
+  margin-bottom: var(--space-4);
+}
+
+.ad-slot-halfpage {
+  width: 300px;
+  height: 600px;
+}
+
+.page-layout-leaderboard {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .page-layout {
+    max-width: 100%;
+  }
+
+  .page-layout-ad-rail {
+    display: none;
+  }
+
+  .page-layout-leaderboard {
+    display: flex;
+    justify-content: center;
+    padding: var(--space-4) 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ad-slot-leaderboard {
+    width: 728px;
+    max-width: 100%;
+    height: 90px;
+  }
+}
