@@ -23,7 +23,7 @@
 
 .ad-rail-sticky {
   position: sticky;
-  top: 80px;
+  top: var(--navbar-height);
 }
 
 .ad-slot {
