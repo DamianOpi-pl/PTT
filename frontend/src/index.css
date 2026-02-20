@@ -19,7 +19,7 @@
   --border: rgba(26, 29, 31, 0.20);
   --border-hover: rgba(26, 29, 31, 0.35);
 
-  /* Spacing scale */
+  /* Spacing scale (4-point grid, non-exhaustive subset) */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -38,6 +38,7 @@
   /* Border radius */
   --radius-sm: 4px;
   --radius-md: 8px;
+  --radius-lg: 16px;
   --radius-full: 9999px;
 
   /* Shadows */
@@ -119,7 +120,7 @@ h3 {
 a {
   color: var(--text-primary);
   text-decoration: none;
-  transition: color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: color var(--transition-base);
 }
 
 a:hover {
@@ -132,7 +133,7 @@ button {
   padding: 0;
   font-family: inherit;
   cursor: pointer;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all var(--transition-slow);
 }
 
 button:focus-visible {
