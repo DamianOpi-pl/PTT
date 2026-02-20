@@ -12,10 +12,10 @@
   display: none;
 }
 
-/* Main Layout - Single Column */
+/* Main Layout */
 .transform-content {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   flex: 1;
   min-height: calc(100vh - 120px);
 }
