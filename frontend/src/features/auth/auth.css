@@ -4,16 +4,16 @@
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  padding: 4rem 2rem;
+  padding: var(--space-16) var(--space-8);
 }
 
 .auth-card {
   width: 100%;
   max-width: 540px;
   background: var(--bg-secondary);
-  padding: 5rem 4rem;
+  padding: var(--space-16) var(--space-16);
   border: 1px solid var(--border);
-  animation: fadeInUp 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: fadeInUp var(--transition-slow);
 }
 
 .auth-card h1 {
@@ -26,7 +26,7 @@
 }
 
 .auth-subtitle {
-  margin: 0 0 4rem 0;
+  margin: 0 0 var(--space-16) 0;
   font-size: 1rem;
   color: var(--text-secondary);
   font-weight: 300;
@@ -36,7 +36,7 @@
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 2rem;
+  gap: var(--space-8);
 }
 
 /* Auth-specific overrides */
@@ -46,8 +46,8 @@
 }
 
 .auth-footer {
-  margin-top: 4rem;
-  padding-top: 2rem;
+  margin-top: var(--space-16);
+  padding-top: var(--space-8);
   border-top: 1px solid var(--border);
   text-align: center;
   color: var(--text-secondary);
@@ -58,7 +58,7 @@
 .auth-footer a {
   color: var(--text-primary);
   font-weight: 400;
-  transition: color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: color var(--transition-base);
   position: relative;
 }
 
@@ -70,7 +70,7 @@
   width: 0;
   height: 1px;
   background: var(--accent);
-  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: width var(--transition-base);
 }
 
 .auth-footer a:hover {

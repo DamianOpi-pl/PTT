@@ -1,8 +1,8 @@
 /* History Page - Ultra Minimalist */
 .history-container {
-  max-width: 1600px;
+  max-width: var(--page-max-width);
   margin: 0 auto;
-  padding: 8rem 4rem 4rem;
+  padding: calc(var(--space-16) * 2) var(--space-16) var(--space-16);
   min-height: 100vh;
 }
 
@@ -83,7 +83,7 @@
   padding: 2rem;
   border: 1px solid var(--border);
   cursor: pointer;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all var(--transition-slow);
 }
 
 .history-item:hover {
@@ -161,7 +161,7 @@
   position: sticky;
   top: 120px;
   background: var(--bg-secondary);
-  padding: 4rem;
+  padding: var(--space-16);
   border: 1px solid var(--border);
   max-height: calc(100vh - 180px);
   overflow-y: auto;
@@ -193,7 +193,7 @@
   cursor: pointer;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all var(--transition-base);
 }
 
 .close-btn:hover {
