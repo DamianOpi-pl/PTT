@@ -1,13 +1,9 @@
 /* Footer Component */
 .footer {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
   background: var(--bg-secondary);
   border-top: 1px solid var(--border);
-  z-index: 999;
   padding: 0.75rem 0;
+  margin-top: auto;
 }
 
 .footer-container {
@@ -38,7 +34,6 @@
   border-bottom-color: var(--accent-hover);
 }
 
-/* Adjust main content to account for fixed footer */
 @media (max-width: 768px) {
   .footer-container {
     padding: 0 1.5rem;
