@@ -33,113 +33,16 @@
   line-height: 1.6;
 }
 
-.form-group {
-  margin-bottom: 2.5rem;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 1rem;
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.form-group input {
-  width: 100%;
-  padding: 1.25rem 0;
-  border: none;
-  border-bottom: 1px solid var(--border);
-  background: transparent;
-  font-size: 1.05rem;
-  font-weight: 300;
-  color: var(--text-primary);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.form-group input:focus {
-  outline: none;
-  border-bottom-color: var(--accent);
-}
-
-.form-group input:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.form-group input::placeholder {
-  color: var(--text-secondary);
-  opacity: 0.6;
-}
-
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 2rem;
 }
 
-/* Magnetic Primary Button */
-.btn-primary {
+/* Auth-specific overrides */
+.auth-card .btn-primary {
   width: 100%;
-  padding: 1.5rem;
-  margin-top: 2rem;
-  background: var(--charcoal);
-  color: var(--cream);
-  border: none;
-  font-size: 0.85rem;
-  font-weight: 400;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-  position: relative;
-  overflow: hidden;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.btn-primary::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0;
-  height: 0;
-  background: var(--accent);
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1), height 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-  z-index: 0;
-}
-
-.btn-primary:hover:not(:disabled)::after {
-  width: 600px;
-  height: 600px;
-}
-
-.btn-primary:hover:not(:disabled) {
-  transform: scale(1.02);
-}
-
-.btn-primary:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.btn-primary span {
-  position: relative;
-  z-index: 1;
-}
-
-.error-message {
-  background: rgba(212, 83, 79, 0.05);
-  border: 1px solid rgba(212, 83, 79, 0.2);
-  padding: 1.5rem;
-  margin-bottom: 2rem;
-  color: var(--danger);
-  font-size: 0.9rem;
-  font-weight: 300;
-  line-height: 1.6;
+  margin-top: var(--space-8);
 }
 
 .auth-footer {
