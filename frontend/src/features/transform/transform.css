@@ -33,7 +33,47 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--space-4);
+}
+
+/* Before / After segmented toggle */
+.view-toggle {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.toggle-btn {
+  padding: var(--space-2) var(--space-6);
+  background: transparent;
+  border: none;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: all var(--transition-fast);
+}
+
+.toggle-btn + .toggle-btn {
+  border-left: 1px solid var(--border);
+}
+
+.toggle-btn.active {
+  background: var(--charcoal);
+  color: var(--cream);
+}
+
+.toggle-btn:hover:not(.active):not(:disabled) {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.toggle-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .text-header-left {
@@ -242,7 +282,7 @@
   min-height: 320px;
   padding: var(--space-6);
   border: 1px solid var(--border);
-  background: var(--bg-primary);
+  background: var(--bg-secondary);
   font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
   font-size: 0.95rem;
   line-height: 1.7;
