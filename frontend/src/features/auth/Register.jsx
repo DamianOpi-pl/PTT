@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../services/authContext';
+import PageLayout from '../../components/PageLayout';
 import './auth.css';
 
 export default function Register() {
@@ -59,6 +60,7 @@ export default function Register() {
   };
 
   return (
+    <PageLayout>
     <div className="auth-container">
       <div className="auth-card">
         <h1>Register</h1>
@@ -155,5 +157,6 @@ export default function Register() {
         </p>
       </div>
     </div>
+    </PageLayout>
   );
 }

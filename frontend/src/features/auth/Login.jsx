@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../services/authContext';
+import PageLayout from '../../components/PageLayout';
 import './auth.css';
 
 export default function Login() {
@@ -31,6 +32,7 @@ export default function Login() {
   };
 
   return (
+    <PageLayout>
     <div className="auth-container">
       <div className="auth-card">
         <h1>Login</h1>
@@ -73,5 +75,6 @@ export default function Login() {
         </p>
       </div>
     </div>
+    </PageLayout>
   );
 }

@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { historyAPI } from '../../services/api';
 import HistoryItem from './HistoryItem';
+import PageLayout from '../../components/PageLayout';
 import './history.css';
 
 export default function History() {
@@ -77,10 +78,15 @@ export default function History() {
   };
 
   if (loading) {
-    return <div className="loading">Loading history...</div>;
+    return (
+      <PageLayout>
+        <div className="loading">Loading history...</div>
+      </PageLayout>
+    );
   }
 
   return (
+    <PageLayout>
     <div className="history-container">
       <div className="history-header">
         <h1>Transformation History</h1>
@@ -166,5 +172,6 @@ export default function History() {
         </div>
       )}
     </div>
+    </PageLayout>
   );
 }
