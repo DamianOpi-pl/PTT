@@ -31,8 +31,8 @@
   background: var(--accent);
   border-radius: var(--radius-full);
   transform: translate(-50%, -50%);
-  transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1),
-              height 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: width var(--transition-ripple-lg),
+              height var(--transition-ripple-lg);
   z-index: 0;
 }
 
@@ -132,8 +132,8 @@
   background: var(--accent);
   border-radius: var(--radius-full);
   transform: translate(-50%, -50%);
-  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1),
-              height 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: width var(--transition-ripple-md),
+              height var(--transition-ripple-md);
   z-index: 0;
 }
 
