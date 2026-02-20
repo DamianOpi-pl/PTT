@@ -1,0 +1,31 @@
+/**
+ * Static mapping of category name → operation names.
+ * Add new operations here when implementing them on the backend.
+ * Order within each array controls display order in the sidebar.
+ */
+export const OPERATION_CATEGORIES = {
+  Lines: [
+    'remove_empty_lines',
+    'remove_duplicate_lines',
+    'sort_lines',
+    'normalize_newlines',
+  ],
+  Text: [
+    'find_replace',
+    'filter_lines',
+    'filter_contains',
+    'trim_lines',
+  ],
+  Format: [
+    // future: 'uppercase', 'lowercase', 'title_case'
+  ],
+  Encoding: [
+    // future: 'base64_encode', 'base64_decode', 'url_encode'
+  ],
+};
+
+/**
+ * Fallback category for operations returned by the API
+ * that are not listed in OPERATION_CATEGORIES.
+ */
+export const UNCATEGORIZED = 'Other';
