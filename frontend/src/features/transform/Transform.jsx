@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { transformAPI, historyAPI } from '../../services/api';
 import { useAuth } from '../../services/authContext';
 import PageLayout from '../../components/PageLayout';
+import { OPERATION_CATEGORIES, UNCATEGORIZED } from './operationCategories';
 import './transform.css';
 
 export default function Transform() {
@@ -18,6 +19,8 @@ export default function Transform() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [viewMode, setViewMode] = useState('before'); // 'before' or 'after'
+  const [sidebarSearch, setSidebarSearch] = useState('');
+  const [collapsedCategories, setCollapsedCategories] = useState(new Set());
 
   // Map operations to display names
   const getOperationDisplay = (opName) => {
@@ -55,25 +58,34 @@ export default function Transform() {
     return instructionMap[opName] || 'Select an operation and paste your text below';
   };
 
-  // Group operations by category
-  const categorizeOperations = (ops) => {
-    const categories = {
-      'Lines': [],
-      'Text': [],
-      'Format': [],
-    };
-
-    ops.forEach(op => {
-      if (op.name.includes('line')) {
-        categories['Lines'].push(op);
-      } else if (op.name.includes('find') || op.name.includes('replace') || op.name.includes('filter') || op.name.includes('trim') || op.name.includes('contains')) {
-        categories['Text'].push(op);
-      } else {
-        categories['Format'].push(op);
-      }
+  const buildCategoryGroups = (ops, search) => {
+    const searchLower = search.trim().toLowerCase();
+    const assigned = new Set();
+    const groups = Object.entries(OPERATION_CATEGORIES).map(([category, opNames]) => {
+      const catOps = ops
+        .filter(op => opNames.includes(op.name))
+        .filter(op => !searchLower || getOperationDisplay(op.name).toLowerCase().includes(searchLower));
+      opNames.forEach(n => assigned.add(n));
+      return { category, ops: catOps };
     });
+    const uncategorized = ops
+      .filter(op => !assigned.has(op.name))
+      .filter(op => !searchLower || getOperationDisplay(op.name).toLowerCase().includes(searchLower));
+    if (uncategorized.length > 0) {
+      groups.push({ category: UNCATEGORIZED, ops: uncategorized });
+    }
+    return searchLower
+      ? groups.filter(g => g.ops.length > 0)
+      : groups;
+  };
 
-    return categories;
+  const toggleCategory = (category) => {
+    setCollapsedCategories(prev => {
+      const next = new Set(prev);
+      if (next.has(category)) next.delete(category);
+      else next.add(category);
+      return next;
+    });
   };
 
   useEffect(() => {
@@ -91,6 +103,20 @@ export default function Transform() {
 
     loadOperations();
   }, []);
+
+  useEffect(() => {
+    if (!selectedOperation) return;
+    const entry = Object.entries(OPERATION_CATEGORIES).find(([, names]) =>
+      names.includes(selectedOperation.name)
+    );
+    if (entry) {
+      setCollapsedCategories(prev => {
+        const next = new Set(prev);
+        next.delete(entry[0]);
+        return next;
+      });
+    }
+  }, [selectedOperation]);
 
   const handleTransform = async () => {
     if (!inputText.trim()) {
@@ -165,7 +191,6 @@ export default function Transform() {
     URL.revokeObjectURL(url);
   };
 
-  const categorizedOps = categorizeOperations(operations);
   const hasText = inputText.trim().length > 0;
 
   // Calculate text statistics based on current view mode
@@ -189,35 +214,49 @@ export default function Transform() {
       <div className="transform-content">
         {/* Full-height Operations Sidebar */}
         <div className="operations-sidebar">
-          <div className="operations-sidebar-header">
-            <h2>Choose Operation</h2>
-            <p>Select what to do with your text</p>
+          <div className="sidebar-search">
+            <input
+              type="text"
+              className="sidebar-search-input"
+              placeholder="Filter operations..."
+              value={sidebarSearch}
+              onChange={(e) => setSidebarSearch(e.target.value)}
+            />
           </div>
 
-          {Object.entries(categorizedOps).map(([category, ops]) => (
-            ops.length > 0 && (
+          {buildCategoryGroups(operations, sidebarSearch).map(({ category, ops: catOps }) => {
+            const isCollapsed = !sidebarSearch && collapsedCategories.has(category);
+            return (
               <div key={category} className="operation-category">
-                <h3>{category}</h3>
-                {ops
-                  .sort((a, b) => getOperationDisplay(a.name).localeCompare(getOperationDisplay(b.name)))
-                  .map((op) => {
-                    const displayName = getOperationDisplay(op.name);
-                    return (
-                      <div
-                        key={op.name}
-                        className={`operation-option ${selectedOperation?.name === op.name ? 'active' : ''}`}
-                        onClick={() => {
-                          setSelectedOperation(op);
-                          setParameters({});
-                        }}
-                      >
-                        <label>{displayName}</label>
-                      </div>
-                    );
-                  })}
+                <button
+                  className="category-toggle"
+                  onClick={() => toggleCategory(category)}
+                  aria-expanded={!isCollapsed}
+                >
+                  <span className="category-name">{category}</span>
+                  {!sidebarSearch && (
+                    <span className="category-count">({catOps.length})</span>
+                  )}
+                  <span className={`category-chevron${isCollapsed ? ' collapsed' : ''}`}>
+                    ▾
+                  </span>
+                </button>
+
+                {!isCollapsed && catOps.map((op) => (
+                  <div
+                    key={op.name}
+                    className={`operation-option${selectedOperation?.name === op.name ? ' active' : ''}`}
+                    onClick={() => {
+                      setSelectedOperation(op);
+                      setParameters({});
+                    }}
+                  >
+                    <label>{getOperationDisplay(op.name)}</label>
+                  </div>
+                ))}
               </div>
-            )
-          ))}
+            );
+          })}
         </div>
 
         {/* Main Content Area */}
