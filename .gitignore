@@ -61,3 +61,6 @@ frontend/build/
 .coverage
 htmlcov/
 .pytest_cache/
+
+# Git worktrees
+.worktrees/
