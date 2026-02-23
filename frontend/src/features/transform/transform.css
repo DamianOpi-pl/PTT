@@ -36,44 +36,85 @@
   margin-bottom: var(--space-4);
 }
 
-/* Before / After segmented toggle */
-.view-toggle {
+/* Pipeline step tabs */
+.step-tabs {
   display: flex;
+  gap: 0;
+  overflow-x: auto;
+  flex-shrink: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
-.toggle-btn {
-  padding: var(--space-2) var(--space-6);
+.step-tab {
+  padding: var(--space-2) var(--space-4);
   background: transparent;
   border: none;
-  font-size: 0.75rem;
+  border-right: 1px solid var(--border);
+  font-size: 0.72rem;
   font-weight: 500;
   color: var(--text-secondary);
   cursor: pointer;
   letter-spacing: 0.06em;
-  text-transform: uppercase;
+  white-space: nowrap;
   transition: all var(--transition-fast);
+  font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
 }
 
-.toggle-btn + .toggle-btn {
-  border-left: 1px solid var(--border);
+.step-tab:last-child {
+  border-right: none;
 }
 
-.toggle-btn.active {
+.step-tab.active {
   background: var(--charcoal);
   color: var(--cream);
 }
 
-.toggle-btn:hover:not(.active):not(:disabled) {
+.step-tab:hover:not(.active) {
   background: var(--bg-primary);
   color: var(--text-primary);
 }
 
-.toggle-btn:disabled {
-  opacity: 0.35;
+/* Inline Copy / Download buttons */
+.text-header-actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-left: auto;
+}
+
+.btn-text-action {
+  padding: var(--space-2) var(--space-4);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  transition: all var(--transition-fast);
+}
+
+.btn-text-action:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-text-action:disabled {
+  opacity: 0.3;
   cursor: not-allowed;
+}
+
+/* Stats line below textarea */
+.text-stats-footer {
+  margin-top: var(--space-2);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-weight: 400;
+  opacity: 0.7;
+  letter-spacing: 0.01em;
 }
 
 .text-header-left {
@@ -704,7 +745,14 @@
   padding: var(--space-6) var(--space-8);
   border-top: 1px solid var(--border);
   display: flex;
+  align-items: center;
   justify-content: center;
+  gap: var(--space-4);
+}
+
+.btn-save-history {
+  padding: var(--space-3) var(--space-6);
+  font-size: 0.8rem;
 }
 
 .btn-transform {
