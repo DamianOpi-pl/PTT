@@ -13,12 +13,11 @@ export default function Transform() {
   const [operations, setOperations] = useState([]);
   const [selectedOperation, setSelectedOperation] = useState(null);
   const [parameters, setParameters] = useState({});
-  const [inputText, setInputText] = useState('');
-  const [outputText, setOutputText] = useState('');
+  const [steps, setSteps] = useState([{ text: '' }]);
+  const [activeStep, setActiveStep] = useState(0);
   const [statistics, setStatistics] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [viewMode, setViewMode] = useState('before'); // 'before' or 'after'
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [collapsedCategories, setCollapsedCategories] = useState(new Set());
 
@@ -119,7 +118,7 @@ export default function Transform() {
   }, [selectedOperation]);
 
   const handleTransform = async () => {
-    if (!inputText.trim()) {
+    if (!currentText.trim()) {
       setError('Please enter some text to transform');
       return;
     }
@@ -129,14 +128,15 @@ export default function Transform() {
 
     try {
       const result = await transformAPI.transform(
-        inputText,
+        currentText,
         selectedOperation.name,
         parameters
       );
 
-      setOutputText(result.output_text);
+      const newStep = { text: result.output_text };
+      setSteps(prev => [...prev.slice(0, activeStep + 1), newStep]);
+      setActiveStep(activeStep + 1);
       setStatistics(result.statistics);
-      setViewMode('after'); // Switch to after view automatically
     } catch (err) {
       setError(err.response?.data?.error || 'Transformation failed');
       console.error('Transform error:', err);
@@ -145,8 +145,15 @@ export default function Transform() {
     }
   };
 
+  const handleTextChange = (value) => {
+    setSteps(prev => [
+      ...prev.slice(0, activeStep),
+      { text: value },
+    ]);
+  };
+
   const handleSaveToHistory = async () => {
-    if (!outputText) {
+    if (steps.length < 2) {
       setError('Nothing to save. Please run a transformation first.');
       return;
     }
@@ -155,8 +162,8 @@ export default function Transform() {
       await historyAPI.create({
         operation: selectedOperation.name,
         parameters,
-        input_text: inputText,
-        output_text: outputText,
+        input_text: steps[0].text,
+        output_text: currentText,
         statistics,
       });
       alert('Saved to history!');
@@ -167,10 +174,10 @@ export default function Transform() {
   };
 
   const handleCopyToClipboard = async () => {
-    if (!outputText) return;
+    if (!currentText) return;
 
     try {
-      await navigator.clipboard.writeText(outputText);
+      await navigator.clipboard.writeText(currentText);
       alert('Copied to clipboard!');
     } catch (err) {
       console.error('Copy failed:', err);
@@ -178,23 +185,22 @@ export default function Transform() {
   };
 
   const handleDownload = () => {
-    if (!outputText) return;
+    if (!currentText) return;
 
-    const blob = new Blob([outputText], { type: 'text/plain' });
+    const label = activeStep === 0 ? 'start' : String(activeStep);
+    const blob = new Blob([currentText], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `transformed-${Date.now()}.txt`;
+    a.download = `step-${label}-${Date.now()}.txt`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
 
-  const hasText = inputText.trim().length > 0;
-
-  // Calculate text statistics based on current view mode
-  const currentText = viewMode === 'before' ? inputText : outputText;
+  const currentText = steps[activeStep]?.text ?? '';
+  const hasText = currentText.trim().length > 0;
   const currentStats = {
     lines: currentText ? currentText.split('\n').length : 0,
     words: currentText.trim() ? currentText.trim().split(/\s+/).filter(Boolean).length : 0,
@@ -261,31 +267,43 @@ export default function Transform() {
 
         {/* Main Content Area */}
         <div className="main-content">
-          {/* Unified Text Section with Before/After Toggle */}
+          {/* Pipeline Steps Text Section */}
           <div className="text-section">
             <div className="text-header">
-              <div className="view-toggle">
-                <button
-                  className={`toggle-btn ${viewMode === 'before' ? 'active' : ''}`}
-                  onClick={() => setViewMode('before')}
-                >
-                  Before
-                </button>
-                <button
-                  className={`toggle-btn ${viewMode === 'after' ? 'active' : ''}`}
-                  onClick={() => setViewMode('after')}
-                  disabled={!outputText}
-                >
-                  After
-                </button>
+              <div className="step-tabs">
+                {steps.map((_, i) => (
+                  <button
+                    key={i}
+                    className={`step-tab${activeStep === i ? ' active' : ''}`}
+                    onClick={() => setActiveStep(i)}
+                  >
+                    {i === 0 ? '#start' : `#${i}`}
+                  </button>
+                ))}
               </div>
-              <div className="text-count">
-                {currentStats.lines} lines · {currentStats.words} words · {currentStats.chars} characters
+
+              <div className="text-header-actions">
+                <button
+                  className="btn-text-action"
+                  onClick={handleCopyToClipboard}
+                  disabled={!currentText}
+                  title="Copy to clipboard"
+                >
+                  Copy
+                </button>
+                <button
+                  className="btn-text-action"
+                  onClick={handleDownload}
+                  disabled={!currentText}
+                  title="Download as .txt"
+                >
+                  ↓ .txt
+                </button>
               </div>
             </div>
 
             {/* Operation Instruction */}
-            {viewMode === 'before' && selectedOperation && (
+            {activeStep === 0 && selectedOperation && (
               <div className="operation-instruction">
                 {getOperationInstruction(selectedOperation.name)}
               </div>
@@ -294,10 +312,13 @@ export default function Transform() {
             <textarea
               className="unified-text-area"
               value={currentText}
-              onChange={(e) => viewMode === 'before' && setInputText(e.target.value)}
-              readOnly={viewMode === 'after'}
-              placeholder={viewMode === 'before' ? "Paste or type your text here..." : "Click 'Transform' to see the result..."}
+              onChange={(e) => handleTextChange(e.target.value)}
+              placeholder={activeStep === 0 ? 'Paste or type your text here...' : ''}
             />
+
+            <div className="text-stats-footer">
+              {currentStats.lines} lines · {currentStats.words} words · {currentStats.chars} characters
+            </div>
           </div>
 
           {/* Parameters and Controls */}
@@ -370,7 +391,7 @@ export default function Transform() {
               </div>
             )}
 
-            {/* Transform Action - Solo */}
+            {/* Transform Action */}
             <div className="transform-action">
               <button
                 onClick={handleTransform}
@@ -379,61 +400,17 @@ export default function Transform() {
               >
                 <span>{loading ? 'Transforming...' : 'Transform'}</span>
               </button>
+
+              {isAuthenticated && steps.length >= 2 && (
+                <button
+                  onClick={handleSaveToHistory}
+                  className="btn-secondary btn-save-history"
+                >
+                  Save to History
+                </button>
+              )}
             </div>
 
-            {/* Secondary Actions - Only in After View */}
-            {viewMode === 'after' && outputText && (
-              <div className="action-bar">
-                <div className="action-buttons">
-                  <button
-                    onClick={handleCopyToClipboard}
-                    className="btn-secondary"
-                  >
-                    Copy
-                  </button>
-
-                  <button
-                    onClick={handleDownload}
-                    className="btn-secondary"
-                  >
-                    Download
-                  </button>
-
-                  {/* Save to History - Only show for authenticated users */}
-                  {isAuthenticated && (
-                    <button
-                      onClick={handleSaveToHistory}
-                      className="btn-secondary"
-                    >
-                      Save to History
-                    </button>
-                  )}
-                </div>
-
-                {statistics && (
-                  <div className="stats-quick">
-                    <div className="stat-quick">
-                      <div className="stat-quick-label">Lines</div>
-                      <div className={`stat-quick-value ${statistics.input.lines !== statistics.output.lines ? 'changed' : ''}`}>
-                        {statistics.input.lines} → {statistics.output.lines}
-                      </div>
-                    </div>
-                    <div className="stat-quick">
-                      <div className="stat-quick-label">Words</div>
-                      <div className={`stat-quick-value ${statistics.input.words !== statistics.output.words ? 'changed' : ''}`}>
-                        {statistics.input.words} → {statistics.output.words}
-                      </div>
-                    </div>
-                    <div className="stat-quick">
-                      <div className="stat-quick-label">Chars</div>
-                      <div className={`stat-quick-value ${statistics.input.characters !== statistics.output.characters ? 'changed' : ''}`}>
-                        {statistics.input.characters} → {statistics.output.characters}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         </div>
 
