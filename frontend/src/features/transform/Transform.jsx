@@ -45,7 +45,7 @@ export default function Transform() {
   const getOperationInstruction = (opName) => {
     const instructionMap = {
       'remove_empty_lines': 'Paste text with empty lines to remove them',
-      'remove_duplicate_lines': 'Paste text with duplicate lines to remove repeating entries',
+      'remove_duplicates': 'Paste text with duplicate lines to remove repeating entries',
       'sort_lines': 'Paste text to sort lines alphabetically',
       'find_replace': 'Paste text and specify what to find and replace',
       'filter_lines': 'Paste text and enter keywords to filter by',
