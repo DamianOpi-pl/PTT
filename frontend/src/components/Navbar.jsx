@@ -55,6 +55,7 @@ export default function Navbar() {
           >
             {isDark ? '☀' : '☾'}
           </button>
+          <Link to="/help" className="navbar-link">Help</Link>
           {isAuthenticated ? (
             <>
               <Link to="/" className="navbar-link">

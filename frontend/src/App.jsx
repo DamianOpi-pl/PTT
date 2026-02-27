@@ -8,6 +8,7 @@ import Login from './features/auth/Login';
 import Register from './features/auth/Register';
 import Transform from './features/transform/Transform';
 import History from './features/history/History';
+import Help from './features/help/Help';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import './App.css';
@@ -69,6 +70,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+        <Route path="/help" element={<Help />} />
       </Routes>
       <Footer />
     </BrowserRouter>
