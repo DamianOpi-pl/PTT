@@ -21,6 +21,13 @@ export default function Transform() {
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [collapsedCategories, setCollapsedCategories] = useState(new Set());
 
+  const [toast, setToast] = useState(null);
+
+  const showToast = (message) => {
+    setToast(message);
+    setTimeout(() => setToast(null), 2000);
+  };
+
   // Map operations to display names
   const getOperationDisplay = (opName) => {
     const displayMap = {
@@ -166,7 +173,7 @@ export default function Transform() {
         output_text: currentText,
         statistics,
       });
-      alert('Saved to history!');
+      showToast('Saved to history');
     } catch (err) {
       setError('Failed to save to history');
       console.error('Save error:', err);
@@ -178,7 +185,7 @@ export default function Transform() {
 
     try {
       await navigator.clipboard.writeText(currentText);
-      alert('Copied to clipboard!');
+      showToast('Copied to clipboard');
     } catch (err) {
       console.error('Copy failed:', err);
     }
@@ -423,6 +430,11 @@ export default function Transform() {
         )}
       </div>
     </div>
+      {toast && (
+        <div className="toast" role="status" aria-live="polite">
+          {toast}
+        </div>
+      )}
     </PageLayout>
   );
 }
