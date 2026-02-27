@@ -44,6 +44,10 @@ export default function Transform() {
   const [toast, setToast] = useState(null);
   const toastTimerRef = useRef(null);
 
+  // Derive currentText early — used in useEffect dependency arrays below
+  const currentText = steps[activeStep]?.text ?? '';
+  const hasText = currentText.trim().length > 0;
+
   useEffect(() => {
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -334,8 +338,6 @@ export default function Transform() {
     setPreviewText(null);
   };
 
-  const currentText = steps[activeStep]?.text ?? '';
-  const hasText = currentText.trim().length > 0;
   const currentStats = {
     lines: currentText ? currentText.split('\n').length : 0,
     words: currentText.trim() ? currentText.trim().split(/\s+/).filter(Boolean).length : 0,
