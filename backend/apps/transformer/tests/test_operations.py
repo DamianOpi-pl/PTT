@@ -59,6 +59,12 @@ class TitleCaseOperationTest(TestCase):
         op = TitleCaseOperation()
         self.assertEqual(op.execute("hello world\nfoo bar"), "Hello World\nFoo Bar")
 
+    def test_apostrophe_not_capitalized(self):
+        from apps.transformer.operations.title_case import TitleCaseOperation
+        op = TitleCaseOperation()
+        # "Don'T" (Python str.title behavior) is wrong — should be "Don't"
+        self.assertEqual(op.execute("don't"), "Don't")
+
 
 class SentenceCaseOperationTest(TestCase):
     def test_sentence_case(self):

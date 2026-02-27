@@ -39,9 +39,16 @@ export default function Transform() {
   const [previewText, setPreviewText] = useState(null);
 
   const [isDragOver, setIsDragOver] = useState(false);
+  const [clearConfirm, setClearConfirm] = useState(false);
 
   const [toast, setToast] = useState(null);
   const toastTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const showToast = (message) => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -312,7 +319,14 @@ export default function Transform() {
     const hasContent = steps.length > 1 || currentText.trim().length > 0;
     if (!hasContent) return;
 
-    if (steps.length > 1 && !window.confirm('Clear all steps and text?')) return;
+    if (steps.length > 1) {
+      if (!clearConfirm) {
+        setClearConfirm(true);
+        setTimeout(() => setClearConfirm(false), 3000);
+        return;
+      }
+      setClearConfirm(false);
+    }
 
     setSteps([{ text: '' }]);
     setActiveStep(0);
@@ -405,12 +419,12 @@ export default function Transform() {
 
               <div className="text-header-actions">
                 <button
-                  className="btn-text-action"
+                  className={`btn-text-action${clearConfirm ? ' confirm-active' : ''}`}
                   onClick={handleClear}
                   disabled={steps.length === 1 && !currentText}
-                  title="Clear all text and steps"
+                  title={clearConfirm ? 'Click again to confirm clear' : 'Clear all text and steps'}
                 >
-                  Clear
+                  {clearConfirm ? 'Sure?' : 'Clear'}
                 </button>
                 <button
                   className="btn-text-action"

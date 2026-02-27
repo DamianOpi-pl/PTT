@@ -107,6 +107,11 @@
   cursor: not-allowed;
 }
 
+.btn-text-action.confirm-active {
+  border-color: var(--danger, #d4534f);
+  color: var(--danger, #d4534f);
+}
+
 /* Stats line below textarea */
 .text-stats-footer {
   margin-top: var(--space-2);
