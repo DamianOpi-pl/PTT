@@ -1,7 +1,7 @@
 /**
  * Navigation Bar Component
  */
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../services/authContext';
 import './Navbar.css';
@@ -27,6 +27,17 @@ export default function Navbar() {
     localStorage.setItem('theme', next);
     setIsDark(!isDark);
   };
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = (e) => {
+      if (!localStorage.getItem('theme')) {
+        setIsDark(e.matches);
+      }
+    };
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, []);
 
   return (
     <nav className="navbar">
