@@ -14,18 +14,21 @@ class FindReplaceOperation(BaseOperation):
 
     @classmethod
     def get_parameter_schema(cls):
+        hint = r'Use \n (newline), \t (tab), \\ (backslash)'
         return [
             {
                 'name': 'find',
                 'type': 'string',
                 'required': True,
-                'description': 'Text to find'
+                'description': 'Text to find',
+                'hint': hint,
             },
             {
                 'name': 'replace',
                 'type': 'string',
                 'default': '',
-                'description': 'Text to replace with'
+                'description': 'Text to replace with',
+                'hint': hint,
             },
             {
                 'name': 'case_sensitive',
@@ -34,6 +37,18 @@ class FindReplaceOperation(BaseOperation):
                 'description': 'Case-sensitive matching'
             }
         ]
+
+    def _decode_escapes(self, s: str) -> str:
+        """Decode \\n, \\t, \\r, \\\\ into their real characters."""
+        sentinel = '\x00'
+        return (
+            s
+            .replace('\\\\', sentinel)
+            .replace('\\n', '\n')
+            .replace('\\t', '\t')
+            .replace('\\r', '\r')
+            .replace(sentinel, '\\')
+        )
 
     def validate_parameters(self):
         """Validate that 'find' parameter is provided"""
@@ -45,8 +60,8 @@ class FindReplaceOperation(BaseOperation):
         if not text:
             return text
 
-        find = self.parameters['find']
-        replace = self.parameters.get('replace', '')
+        find = self._decode_escapes(self.parameters['find'])
+        replace = self._decode_escapes(self.parameters.get('replace', ''))
         case_sensitive = self.parameters.get('case_sensitive', True)
 
         if not find:
@@ -55,7 +70,6 @@ class FindReplaceOperation(BaseOperation):
         if case_sensitive:
             return text.replace(find, replace)
         else:
-            # Case-insensitive replacement
             import re
             pattern = re.compile(re.escape(find), re.IGNORECASE)
             return pattern.sub(replace, text)

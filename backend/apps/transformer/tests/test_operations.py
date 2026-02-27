@@ -8,6 +8,7 @@ from apps.transformer.operations import (
     RemoveEmptyLinesOperation,
     TrimLinesOperation,
     SortLinesOperation,
+    FindReplaceOperation,
 )
 
 
@@ -225,3 +226,43 @@ class UrlDecodeOperationTest(TestCase):
         encoded = UrlEncodeOperation().execute(original)
         decoded = UrlDecodeOperation().execute(encoded)
         self.assertEqual(decoded, original)
+
+
+class FindReplaceEscapeSequencesTest(TestCase):
+    def test_newline_in_find(self):
+        """\\n in find field matches actual newlines"""
+        op = FindReplaceOperation(parameters={'find': r'\n', 'replace': ','})
+        result = op.execute("a\nb\nc")
+        self.assertEqual(result, "a,b,c")
+
+    def test_newline_in_replace(self):
+        """\\n in replace field inserts actual newlines"""
+        op = FindReplaceOperation(parameters={'find': ',', 'replace': r'\n'})
+        result = op.execute("a,b,c")
+        self.assertEqual(result, "a\nb\nc")
+
+    def test_tab_in_replace(self):
+        """\\t in replace field inserts actual tabs"""
+        op = FindReplaceOperation(parameters={'find': ',', 'replace': r'\t'})
+        result = op.execute("a,b")
+        self.assertEqual(result, "a\tb")
+
+    def test_literal_backslash(self):
+        """\\\\  decodes to a single backslash"""
+        op = FindReplaceOperation(parameters={'find': r'\\', 'replace': '/'})
+        result = op.execute(r"a\b")
+        self.assertEqual(result, "a/b")
+
+    def test_plain_text_unchanged(self):
+        """Text with no escape sequences is unaffected (regression)"""
+        op = FindReplaceOperation(parameters={'find': 'hello', 'replace': 'world'})
+        result = op.execute("say hello")
+        self.assertEqual(result, "say world")
+
+    def test_case_insensitive_still_works(self):
+        """case_sensitive=False still works after decoding"""
+        op = FindReplaceOperation(parameters={
+            'find': 'HELLO', 'replace': 'hi', 'case_sensitive': False
+        })
+        result = op.execute("say hello")
+        self.assertEqual(result, "say hi")
