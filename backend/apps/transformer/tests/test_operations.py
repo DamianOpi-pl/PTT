@@ -156,3 +156,35 @@ class AddPrefixSuffixOperationTest(TestCase):
     def test_empty_input(self):
         from apps.transformer.operations.add_prefix_suffix import AddPrefixSuffixOperation
         self.assertEqual(AddPrefixSuffixOperation().execute(""), "")
+
+
+class Base64EncodeOperationTest(TestCase):
+    def test_encode(self):
+        from apps.transformer.operations.base64_encode import Base64EncodeOperation
+        op = Base64EncodeOperation()
+        self.assertEqual(op.execute("hello"), "aGVsbG8=")
+
+    def test_empty(self):
+        from apps.transformer.operations.base64_encode import Base64EncodeOperation
+        self.assertEqual(Base64EncodeOperation().execute(""), "")
+
+    def test_roundtrip(self):
+        from apps.transformer.operations.base64_encode import Base64EncodeOperation
+        from apps.transformer.operations.base64_decode import Base64DecodeOperation
+        original = "hello world\nfoo bar"
+        encoded = Base64EncodeOperation().execute(original)
+        decoded = Base64DecodeOperation().execute(encoded)
+        self.assertEqual(decoded, original)
+
+
+class Base64DecodeOperationTest(TestCase):
+    def test_decode(self):
+        from apps.transformer.operations.base64_decode import Base64DecodeOperation
+        op = Base64DecodeOperation()
+        self.assertEqual(op.execute("aGVsbG8="), "hello")
+
+    def test_invalid_input_returns_error_message(self):
+        from apps.transformer.operations.base64_decode import Base64DecodeOperation
+        op = Base64DecodeOperation()
+        result = op.execute("not valid base64!!!")
+        self.assertIn("Error", result)

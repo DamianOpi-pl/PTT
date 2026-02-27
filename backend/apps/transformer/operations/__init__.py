@@ -18,6 +18,8 @@ from .shuffle_lines import ShuffleLinesOperation
 from .join_lines import JoinLinesOperation
 from .split_into_lines import SplitIntoLinesOperation
 from .add_prefix_suffix import AddPrefixSuffixOperation
+from .base64_encode import Base64EncodeOperation
+from .base64_decode import Base64DecodeOperation
 
 __all__ = [
     'RemoveDuplicatesOperation',
@@ -37,4 +39,6 @@ __all__ = [
     'JoinLinesOperation',
     'SplitIntoLinesOperation',
     'AddPrefixSuffixOperation',
+    'Base64EncodeOperation',
+    'Base64DecodeOperation',
 ]

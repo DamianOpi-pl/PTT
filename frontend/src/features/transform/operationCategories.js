@@ -28,7 +28,8 @@ export const OPERATION_CATEGORIES = {
     'sentence_case',
   ],
   Encoding: [
-    // future: 'base64_encode', 'base64_decode', 'url_encode'
+    'base64_encode',
+    'base64_decode',
   ],
 };
 

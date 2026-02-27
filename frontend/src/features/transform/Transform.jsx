@@ -50,6 +50,8 @@ export default function Transform() {
       'lowercase': 'LOWERCASE',
       'title_case': 'TITLE CASE',
       'sentence_case': 'SENTENCE CASE',
+      'base64_encode': 'BASE64 ENCODE',
+      'base64_decode': 'BASE64 DECODE',
     };
 
     return displayMap[opName] || opName.replace(/_/g, ' ').toUpperCase();
@@ -75,6 +77,8 @@ export default function Transform() {
       'lowercase': 'Paste text to convert all letters to lowercase',
       'title_case': 'Paste text to capitalize the first letter of each word',
       'sentence_case': 'Paste text to capitalize the first letter of each sentence',
+      'base64_encode': 'Paste text to convert it to Base64 encoding',
+      'base64_decode': 'Paste Base64 encoded text to decode it back to plain text',
     };
 
     return instructionMap[opName] || 'Select an operation and paste your text below';
