@@ -1,0 +1,122 @@
+/* ── Help Page ───────────────────────────────────────────── */
+.help-page {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+.help-page h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 var(--space-2);
+}
+
+.help-subtitle {
+  color: var(--text-secondary);
+  margin: 0 0 var(--space-8);
+  font-size: 1rem;
+}
+
+/* ── Category section ─────────────────────────────────────── */
+.help-category {
+  margin-bottom: var(--space-8);
+}
+
+.help-category-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: 2px solid var(--border);
+}
+
+/* ── Operation card ───────────────────────────────────────── */
+.op-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: var(--space-4);
+  background: var(--bg-secondary);
+}
+
+.op-card-header {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.op-name {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  margin: 0 0 2px;
+}
+
+.op-desc {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+/* ── Before / After panels ────────────────────────────────── */
+.op-examples {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--border);
+}
+
+.op-example {
+  padding: var(--space-3) var(--space-4);
+}
+
+.op-example + .op-example {
+  border-left: 1px solid var(--border);
+}
+
+.op-example-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+  margin: 0 0 var(--space-2);
+}
+
+.op-example pre {
+  margin: 0;
+  font-family: monospace;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.5;
+}
+
+/* ── Parameters row ───────────────────────────────────────── */
+.op-params {
+  padding: var(--space-2) var(--space-4);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.op-params-label {
+  font-weight: 600;
+  margin-right: var(--space-1);
+}
+
+/* ── Mobile: stack before/after vertically ────────────────── */
+@media (max-width: 600px) {
+  .op-examples {
+    grid-template-columns: 1fr;
+  }
+
+  .op-example + .op-example {
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+}
