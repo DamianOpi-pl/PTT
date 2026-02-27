@@ -1,7 +1,7 @@
 /**
  * Transform Component - Text First Workflow with Before/After Toggle
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { transformAPI, historyAPI } from '../../services/api';
 import { useAuth } from '../../services/authContext';
 import PageLayout from '../../components/PageLayout';
@@ -22,10 +22,12 @@ export default function Transform() {
   const [collapsedCategories, setCollapsedCategories] = useState(new Set());
 
   const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
 
   const showToast = (message) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast(message);
-    setTimeout(() => setToast(null), 2000);
+    toastTimerRef.current = setTimeout(() => setToast(null), 2000);
   };
 
   // Map operations to display names
@@ -430,11 +432,9 @@ export default function Transform() {
         )}
       </div>
     </div>
-      {toast && (
-        <div className="toast" role="status" aria-live="polite">
-          {toast}
-        </div>
-      )}
+      <div className="toast" role="status" aria-live="polite">
+        {toast ?? ''}
+      </div>
     </PageLayout>
   );
 }
