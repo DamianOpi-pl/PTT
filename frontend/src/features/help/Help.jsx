@@ -170,7 +170,7 @@ function OpCard({ op }) {
   return (
     <div className="op-card">
       <div className="op-card-header">
-        <p className="op-name">{op.name}</p>
+        <h3 className="op-name">{op.name}</h3>
         <p className="op-desc">{op.desc}</p>
       </div>
       <div className="op-examples">
