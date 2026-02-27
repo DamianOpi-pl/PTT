@@ -542,6 +542,7 @@ export default function Transform() {
                             })}
                             placeholder={param.default}
                           />
+                          {param.hint && <span className="param-hint">{param.hint}</span>}
                         </div>
                       )}
 
