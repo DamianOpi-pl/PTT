@@ -7,8 +7,8 @@ import { AuthProvider, useAuth } from './services/authContext';
 import Login from './features/auth/Login';
 import Register from './features/auth/Register';
 import Transform from './features/transform/Transform';
-import History from './features/history/History';
 import Help from './features/help/Help';
+import History from './features/history/History';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import './App.css';
@@ -61,6 +61,8 @@ function AppRoutes() {
           path="/"
           element={<Transform />}
         />
+        {/* Help page is public - no login required */}
+        <Route path="/help" element={<Help />} />
         {/* History requires authentication */}
         <Route
           path="/history"
@@ -70,7 +72,6 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
-        <Route path="/help" element={<Help />} />
       </Routes>
       <Footer />
     </BrowserRouter>
