@@ -1,426 +1,267 @@
-# PTT - Powerful Text Transformer
+# PTT — Powerful Text Transformer
 
-A full-stack web application for advanced text processing and transformation, built with **Django REST Framework** and **React + Vite**.
+A full-stack web application for text processing and transformation, built with **Django REST Framework** and **React + Vite**.
 
-![Tech Stack](https://img.shields.io/badge/Django-5.0-green)
-![Tech Stack](https://img.shields.io/badge/React-18-blue)
-![Tech Stack](https://img.shields.io/badge/DRF-3.14-red)
+![Django](https://img.shields.io/badge/Django-5.0-green)
+![React](https://img.shields.io/badge/React-18-blue)
+![DRF](https://img.shields.io/badge/DRF-3.14-red)
+
+---
 
 ## ✨ Features
 
-### Core Functionality
-- **11 Text Transformation Operations**
-  - Remove duplicate lines (with keep order, case-insensitive, trim options)
-  - Remove empty lines
-  - Trim lines (left, right, or both)
-  - Sort lines (A→Z or Z→A, case-sensitive or not)
-  - Reverse line order
-  - Number lines (add sequential numbering)
-  - Find & replace (plain text with case sensitivity)
-  - Normalize newlines (LF/CRLF)
-  - Filter lines by keywords (AND/OR logic)
-  - Filter lines by text contains/not contains (with case sensitivity)
-  - Case transformations (uppercase, lowercase, title case)
+### 21 Text Transformation Operations
+
+**Lines**
+- Remove duplicates — with keep-order, case-insensitive, and trim-before-compare options
+- Remove empty lines
+- Sort lines — A→Z or Z→A, case-sensitive or not
+- Normalize newlines — unify LF / CRLF
+- Reverse order
+- Shuffle lines — optional seed for reproducible shuffle
+- Join lines — collapse into one line with a configurable delimiter
+- Split into lines — expand a delimited string into one item per line
+
+**Text**
+- Find & replace — plain text with case sensitivity; supports `\n`, `\t`, `\r`, `\\` escape sequences
+- Filter lines by keywords — AND/OR logic
+- Filter lines by content — contains / not-contains with case sensitivity
+- Trim lines — strip leading and trailing whitespace from each line
+- Add prefix / suffix — prepend or append text to every line
+
+**Format**
+- Uppercase / Lowercase
+- Title Case
+- Sentence Case
+
+**Encoding**
+- Base64 encode / decode — with optional URL-safe mode
+- URL encode / decode — configurable safe characters
+
+### UX Features
+- **Pipeline view** — chain transformations into numbered steps; navigate, revisit, or branch from any step
+- **Live preview** — 8 simple operations preview instantly in the browser as you type (300 ms debounce, no API call)
+- **Keyboard shortcut** — `Ctrl+Enter` / `Cmd+Enter` to trigger Transform
+- **Drag-and-drop upload** — drop a `.txt` file onto the text area; click-to-upload button also available
+- **Toast notifications** — non-blocking feedback for copy, save, and file errors
+- **Clear button** — two-click confirmation wipes text and resets the pipeline
+- **Text statistics** — live line / word / character count in the footer
 
 ### User Features
-- **Multi-Stage Pipeline**: Chain multiple transformations sequentially with visual stage tabs
-- **Stage Management**: Navigate, edit, or delete any stage in the pipeline
-- **Authentication**: JWT-based user registration and login (optional - transform page is public)
-- **Real-time Statistics**: Lines, words, and characters count with change tracking
-- **History Management**: Save, view, re-run, and delete past transformations (requires login)
-- **Line Numbers**: Always-visible line numbering with integrated copy/download actions
-- **Operation Tooltips**: Built-in use case examples and documentation for each operation
-- **Smart Export**:
-  - Copy to clipboard with visual animation feedback
-  - Download with intelligent naming: `ptt-YYYY-MM-DD-HH-MM-SS-linecount.txt`
-- **Additional Operations**: Stack operations like trim and remove empty lines on top of main transformations
-- **Responsive UI**: Clean, minimalist professional interface
-
-### Architecture Highlights
-- **API-First Design**: Complete REST API with OpenAPI-ready endpoints
-- **Operation Registry**: Plugin-like architecture for easy operation additions
-- **Stateless Transformations**: Pure functions with no side effects
-- **JWT Authentication**: Secure token-based auth with automatic refresh
-- **Protected Routes**: Frontend route guards for authenticated content
+- **Authentication** — JWT-based registration and login (transform page is public)
+- **History** — save, view, re-run, and delete past transformations (requires login)
+- **Export** — copy to clipboard or download as `.txt`
 
 ---
 
 ## 🚀 Quick Start
 
-### 🐳 Docker (Recommended)
+### 🐳 Docker (recommended)
 
 **Prerequisites:** Docker & Docker Compose
 
 ```bash
-# Build and start all services
-make build
-make up
-
-# Access the application
-# Frontend: http://localhost
-# Backend: http://localhost:8000
+make build   # build images
+make up      # start frontend (:80) and backend (:8000)
 ```
 
-That's it! See [DOCKER.md](DOCKER.md) for detailed Docker documentation.
+Open `http://localhost`. That's it.
+
+See [DOCKER.md](DOCKER.md) for detailed Docker docs.
 
 ---
 
 ### 💻 Manual Setup
 
-**Prerequisites:** Python 3.9+, Node.js 16+, npm
+**Prerequisites:** Python 3.9+, Node.js 20+
 
-### Backend Setup
+#### Backend
 
-1. **Navigate to backend directory**
-   ```bash
-   cd backend
-   ```
+```bash
+cd backend
+python3 -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env            # edit if needed
+python manage.py migrate
+python manage.py runserver      # http://localhost:8000
+```
 
-2. **Create and activate virtual environment**
-   ```bash
-   python3 -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
+#### Frontend
 
-3. **Install dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
+```bash
+cd frontend
+npm install
+npm run dev                     # http://localhost:5173
+```
 
-4. **Set up environment variables**
-   ```bash
-   cp .env.example .env
-   # Edit .env with your settings (optional for development)
-   ```
-
-5. **Run migrations**
-   ```bash
-   python manage.py migrate
-   ```
-
-6. **Create superuser (optional)**
-   ```bash
-   python manage.py createsuperuser
-   ```
-
-7. **Start development server**
-   ```bash
-   python manage.py runserver
-   ```
-
-   Backend will be available at `http://localhost:8000`
-
-### Frontend Setup
-
-1. **Navigate to frontend directory**
-   ```bash
-   cd frontend
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Start development server**
-   ```bash
-   npm run dev
-   ```
-
-   Frontend will be available at `http://localhost:5173`
+Vite proxies `/api` requests to `:8000` in development.
 
 ---
 
 ## 📖 Usage
 
-### Quick Start (No Registration Required!)
-The transform page is **public** - you can use all transformation features without creating an account. Registration is only needed for saving history.
+The transform page is **public** — no account needed to use operations.
 
-### Transform Text with Multi-Stage Pipeline
-
-1. **Enter Your Text**
-   - Paste or type text in the "Original" stage
-   - Line numbers are always visible on the left
-
-2. **Select Operation**
-   - Click an operation button (e.g., "REMOVE DUPLICATES")
-   - Click the ℹ️ icon to see use cases and examples
-   - Configure parameters if needed
-
-3. **Add Additional Operations** (Optional)
-   - Check boxes for: Remove empty lines, Remove duplicates, Trim left/right
-   - These apply after the main operation
-
-4. **Transform**
-   - Click "Transform" button
-   - New stage tab appears with results
-   - Statistics show before/after comparison
-
-5. **Chain More Transformations**
-   - Select another operation on the new stage
-   - Click "Transform" to add another stage
-   - Build a pipeline: Original → Op1 → Op2 → Op3 → ...
-
-6. **Navigate Stages**
-   - Click any stage tab to view its result
-   - Delete stages with the ✕ button
-   - Re-run a stage by clicking it, changing params, and transforming
-
-7. **Export Results**
-   - **Copy**: Click 📋 icon in line numbers (shows ✓ animation)
-   - **Download**: Click 💾 icon (saves as `ptt-2025-12-30-14-30-45-150.txt`)
-   - **Save to History**: Login required - click "Save to History"
-
-### Optional: Register & Use History
-
-1. **Register** at `/register` or click "Register" in navbar
-2. **Login** at `/login`
-3. **Save transformations** to history for later
-4. **View History** at `/history` to see all saved transformations
-5. **Rerun or delete** saved transformations
+1. Select an operation from the sidebar
+2. Paste or type text in the editor (or drop a `.txt` file)
+3. Configure parameters if needed, then click **Transform** (or `Ctrl+Enter`)
+4. A new step tab appears with the result — chain another operation on top
+5. Copy, download, or save to history
 
 ---
 
 ## 🏗 Architecture
 
-### Backend Structure
+### Backend (`backend/apps/`)
+
 ```
-backend/
-├── apps/
-│   ├── users/              # User management & authentication
-│   │   ├── serializers.py  # User & registration serializers
-│   │   ├── views.py        # Register & profile views
-│   │   └── urls.py         # User endpoints
-│   ├── transformer/        # Text transformation engine
-│   │   ├── base.py         # Base operation class
-│   │   ├── registry.py     # Operation registry
-│   │   ├── operations/     # Individual operations
-│   │   ├── views.py        # Transform & operation list views
-│   │   └── urls.py         # Transform endpoints
-│   └── history/            # Transformation history
-│       ├── models.py       # History database model
-│       ├── serializers.py  # History serializers
-│       ├── views.py        # History CRUD views
-│       └── urls.py         # History endpoints
-├── config/
-│   ├── settings.py         # Django configuration
-│   ├── urls.py             # Main URL routing
-│   ├── wsgi.py            # WSGI config
-│   └── asgi.py            # ASGI config
-├── manage.py
-└── requirements.txt
+users/          JWT auth — registration, login, profile
+transformer/    Text transformation engine
+  base.py       BaseOperation ABC
+  registry.py   Global @registry.register singleton
+  operations/   One file per operation (21 total)
+  views.py      /operations/ list + /transform/ execute
+history/        Per-user transformation history (CRUD)
+config/         Django settings, root URLs, wsgi/asgi
 ```
 
-### Frontend Structure
+**Adding an operation — 3 steps:**
+
+```python
+# 1. Create backend/apps/transformer/operations/my_op.py
+from ..base import BaseOperation
+from ..registry import registry
+
+@registry.register
+class MyOperation(BaseOperation):
+    name = "my_op"
+    description = "What it does"
+
+    def execute(self, text: str) -> str:
+        return text  # your logic here
 ```
-frontend/
-└── src/
-    ├── features/
-    │   ├── auth/           # Login & register pages
-    │   │   ├── Login.jsx
-    │   │   ├── Register.jsx
-    │   │   └── auth.css
-    │   ├── transform/      # Multi-stage transformation pipeline
-    │   │   ├── Transform.jsx     # Main component with pipeline logic
-    │   │   └── transform.css     # Styles for stages, line numbers, etc.
-    │   └── history/        # History management
-    │       ├── History.jsx
-    │       ├── HistoryItem.jsx
-    │       └── history.css
-    ├── components/
-    │   ├── Navbar.jsx      # Navigation bar
-    │   ├── Footer.jsx      # Footer with author credit
-    │   └── Navbar.css / Footer.css
-    ├── services/
-    │   ├── api.js          # API client with axios
-    │   └── authContext.jsx # Authentication context
-    ├── App.jsx             # Main app with routing & protected routes
-    └── main.jsx            # Entry point
+
+```python
+# 2. Import in operations/__init__.py
+from .my_op import MyOperation
+```
+
+```js
+// 3. Add to frontend/src/features/transform/operationCategories.js
+Lines: [..., 'my_op'],
+```
+
+Restart — operation auto-registers.
+
+---
+
+### Frontend (`frontend/src/`)
+
+```
+features/
+  transform/      Main page — pipeline, editor, sidebar
+    Transform.jsx          Orchestration component
+    OperationSelector.jsx  Sidebar category + search
+    ParametersForm.jsx     Dynamic parameter inputs
+    Statistics.jsx         Before/after stats
+    operationCategories.js Category → operation name map
+    transform.css
+  auth/           Login & register
+  history/        History list + items
+components/
+  PageLayout.jsx  Wrapper with ad slot
+  Navbar.jsx / Footer.jsx
+services/
+  api.js          Axios instance, JWT interceptors
+  authContext.jsx Auth state + token refresh
+App.jsx           Routing, ProtectedRoute / PublicRoute
 ```
 
 ---
 
 ## 🔌 API Endpoints
 
-### Authentication
 ```
-POST   /api/token/                  # Login (get JWT tokens)
-POST   /api/token/refresh/          # Refresh access token
-POST   /api/users/register/         # Register new user
-GET    /api/users/profile/          # Get user profile
-PATCH  /api/users/profile/          # Update profile
-```
+# Auth
+POST   /api/token/                  Get JWT tokens
+POST   /api/token/refresh/          Refresh access token
+POST   /api/users/register/         Register
+GET    /api/users/profile/          Profile
 
-### Transformation
-```
-GET    /api/transform/operations/   # List all available operations
-POST   /api/transform/transform/    # Execute a transformation
-```
+# Transform
+GET    /api/transform/operations/   List all operations
+POST   /api/transform/transform/    Execute a transformation
 
-### History
-```
-GET    /api/history/                # List user's transformations
-POST   /api/history/                # Save transformation to history
-GET    /api/history/<id>/           # Get specific transformation
-DELETE /api/history/<id>/           # Delete transformation
-POST   /api/history/<id>/rerun/     # Get data to rerun transformation
+# History (auth required)
+GET    /api/history/                List saved transformations
+POST   /api/history/                Save transformation
+GET    /api/history/<id>/           Get one
+DELETE /api/history/<id>/           Delete
+POST   /api/history/<id>/rerun/     Get data for rerun
 ```
 
----
+**Quick test:**
+```bash
+curl http://localhost:8000/api/transform/operations/
 
-## 🛠 Adding New Operations
-
-The operation registry makes it easy to add new transformations:
-
-1. **Create operation file** in `backend/apps/transformer/operations/`
-
-```python
-from ..base import BaseOperation
-from ..registry import registry
-
-@registry.register
-class MyOperation(BaseOperation):
-    name = "my_operation"
-    description = "Description of what it does"
-
-    @classmethod
-    def get_parameter_schema(cls):
-        return [
-            {
-                'name': 'param1',
-                'type': 'boolean',
-                'default': True,
-                'description': 'Parameter description'
-            }
-        ]
-
-    def execute(self, text: str) -> str:
-        # Your transformation logic
-        return transformed_text
+curl -X POST http://localhost:8000/api/transform/transform/ \
+  -H "Content-Type: application/json" \
+  -d '{"text":"a\nb\na","operation":"remove_duplicates","parameters":{}}'
 ```
-
-2. **Import in** `operations/__init__.py`
-3. **Restart server** - Operation auto-registers!
 
 ---
 
 ## 🧪 Testing
 
-### Backend Tests
 ```bash
 cd backend
 source venv/bin/activate
-python manage.py test
-```
-
-### Manual API Testing
-```bash
-# Test operations list
-curl http://localhost:8000/api/transform/operations/
-
-# Test transformation
-curl -X POST http://localhost:8000/api/transform/transform/ \
-  -H "Content-Type: application/json" \
-  -d '{"text":"test\ntest","operation":"remove_duplicates","parameters":{}}'
+python manage.py test apps.transformer.tests -v 2
+# Ran 45 tests in 0.007s OK
 ```
 
 ---
 
-## 🎨 Technology Stack
-
-### Backend
-- **Django 5.0**: Web framework
-- **Django REST Framework**: API framework
-- **Simple JWT**: JWT authentication
-- **CORS Headers**: Cross-origin support
-- **SQLite/PostgreSQL**: Database
-
-### Frontend
-- **React 18**: UI framework
-- **Vite**: Build tool & dev server
-- **React Router**: Client-side routing
-- **Axios**: HTTP client
-- **CSS3**: Styling with gradients
-
----
-
-## 📝 Configuration
-
-### Environment Variables (.env)
+## 📝 Environment Variables (`backend/.env`)
 
 ```env
-# Django
-SECRET_KEY=your-secret-key-here
+SECRET_KEY=your-secret-key
 DEBUG=True
 ALLOWED_HOSTS=localhost,127.0.0.1
-
-# Database
-DB_ENGINE=sqlite3  # or postgresql
-DB_NAME=db.sqlite3
-DB_USER=
-DB_PASSWORD=
-DB_HOST=
-DB_PORT=
-
-# CORS
-CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+DB_ENGINE=sqlite3          # or postgresql
+CORS_ALLOW_ALL=True        # set False in production
 ```
 
----
-
-## 🐛 Troubleshooting
-
-### Backend won't start
-- Ensure virtual environment is activated
-- Check all dependencies are installed: `pip list`
-- Run migrations: `python manage.py migrate`
-
-### Frontend won't start
-- Delete `node_modules` and run `npm install` again
-- Check Node version: `node --version` (should be 16+)
-
-### CORS errors
-- Ensure backend CORS settings include frontend URL
-- Check frontend is running on port 5173
-- Verify Vite proxy configuration in `vite.config.js`
-
-### Authentication issues
-- Clear browser localStorage and cookies
-- Check JWT tokens in browser dev tools
-- Verify token hasn't expired (1 hour default)
+Docker uses `backend/.env.docker` automatically.
 
 ---
 
-## 📄 License
+## 🎨 Tech Stack
 
-This is a portfolio project created for demonstration purposes.
+| Layer | Technology |
+|---|---|
+| Backend | Django 5.0, Django REST Framework, Simple JWT |
+| Frontend | React 18, Vite, React Router, Axios |
+| Database | SQLite (dev) / PostgreSQL (prod) |
+| Serving | nginx + gunicorn (Docker) |
+| Auth | JWT — 1h access token, 7d refresh with rotation |
+
+---
+
+## 🚀 Future Ideas
+
+- [ ] Full regex mode for find & replace (capture groups, lookaheads)
+- [ ] Diff view between pipeline steps
+- [ ] Shareable pipeline link (state encoded in URL hash)
+- [ ] Hash operations — MD5, SHA-256 via `hashlib`
+- [ ] HTML encode / decode
+- [ ] Word / character frequency analysis
+- [ ] Dark mode
+- [ ] Saved pipeline presets
 
 ---
 
 ## 👨‍💻 Author
 
-Created as a portfolio-quality full-stack application demonstrating:
-- RESTful API design
-- JWT authentication
-- React state management
-- Clean, maintainable code architecture
-- Plugin-based extensibility
-
----
-
-## 🚀 Future Enhancements
-
-Potential features to add:
-- [ ] Regex support for find & replace
-- [x] ~~Batch operations (chain multiple transformations)~~ ✅ **Implemented as multi-stage pipeline**
-- [ ] Custom operation builder
-- [ ] Export history as CSV/JSON
-- [ ] Dark mode toggle
-- [ ] Operation templates/presets
-- [ ] Real-time collaborative editing
-- [ ] File upload support (.txt, .csv drag & drop)
-- [ ] API rate limiting
-- [ ] Comprehensive test suite
-- [ ] Undo/Redo functionality
-- [ ] Keyboard shortcuts
-- [ ] Export pipeline as shareable link
+Portfolio-quality full-stack project demonstrating REST API design, JWT auth, React state management, plugin-based extensibility, and TDD.
