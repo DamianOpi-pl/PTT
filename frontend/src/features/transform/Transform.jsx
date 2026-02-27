@@ -323,7 +323,7 @@ export default function Transform() {
               value={currentText}
               onChange={(e) => handleTextChange(e.target.value)}
               onKeyDown={(e) => {
-                if (e.ctrlKey && e.key === 'Enter' && !loading && selectedOperation && hasText) {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !loading && selectedOperation && hasText) {
                   e.preventDefault();
                   handleTransform();
                 }
