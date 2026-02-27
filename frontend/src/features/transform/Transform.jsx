@@ -322,6 +322,12 @@ export default function Transform() {
               className="unified-text-area"
               value={currentText}
               onChange={(e) => handleTextChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.ctrlKey && e.key === 'Enter' && !loading && selectedOperation && hasText) {
+                  e.preventDefault();
+                  handleTransform();
+                }
+              }}
               placeholder={activeStep === 0 ? 'Paste or type your text here...' : ''}
             />
 
