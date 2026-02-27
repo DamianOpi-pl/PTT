@@ -30,6 +30,8 @@ export const OPERATION_CATEGORIES = {
   Encoding: [
     'base64_encode',
     'base64_decode',
+    'url_encode',
+    'url_decode',
   ],
 };
 

@@ -188,3 +188,34 @@ class Base64DecodeOperationTest(TestCase):
         op = Base64DecodeOperation()
         result = op.execute("not valid base64!!!")
         self.assertIn("Error", result)
+
+
+class UrlEncodeOperationTest(TestCase):
+    def test_encode_spaces(self):
+        from apps.transformer.operations.url_encode import UrlEncodeOperation
+        op = UrlEncodeOperation()
+        self.assertEqual(op.execute("hello world"), "hello%20world")
+
+    def test_encode_special_chars(self):
+        from apps.transformer.operations.url_encode import UrlEncodeOperation
+        op = UrlEncodeOperation()
+        self.assertEqual(op.execute("foo=bar&baz=1"), "foo%3Dbar%26baz%3D1")
+
+    def test_empty(self):
+        from apps.transformer.operations.url_encode import UrlEncodeOperation
+        self.assertEqual(UrlEncodeOperation().execute(""), "")
+
+
+class UrlDecodeOperationTest(TestCase):
+    def test_decode(self):
+        from apps.transformer.operations.url_decode import UrlDecodeOperation
+        op = UrlDecodeOperation()
+        self.assertEqual(op.execute("hello%20world"), "hello world")
+
+    def test_roundtrip(self):
+        from apps.transformer.operations.url_encode import UrlEncodeOperation
+        from apps.transformer.operations.url_decode import UrlDecodeOperation
+        original = "hello world & foo=bar"
+        encoded = UrlEncodeOperation().execute(original)
+        decoded = UrlDecodeOperation().execute(encoded)
+        self.assertEqual(decoded, original)

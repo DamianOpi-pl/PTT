@@ -52,6 +52,8 @@ export default function Transform() {
       'sentence_case': 'SENTENCE CASE',
       'base64_encode': 'BASE64 ENCODE',
       'base64_decode': 'BASE64 DECODE',
+      'url_encode': 'URL ENCODE',
+      'url_decode': 'URL DECODE',
     };
 
     return displayMap[opName] || opName.replace(/_/g, ' ').toUpperCase();
@@ -79,6 +81,8 @@ export default function Transform() {
       'sentence_case': 'Paste text to capitalize the first letter of each sentence',
       'base64_encode': 'Paste text to convert it to Base64 encoding',
       'base64_decode': 'Paste Base64 encoded text to decode it back to plain text',
+      'url_encode': 'Paste text to percent-encode it for safe use in URLs',
+      'url_decode': 'Paste URL-encoded text to decode it back to readable form',
     };
 
     return instructionMap[opName] || 'Select an operation and paste your text below';

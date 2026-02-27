@@ -20,6 +20,8 @@ from .split_into_lines import SplitIntoLinesOperation
 from .add_prefix_suffix import AddPrefixSuffixOperation
 from .base64_encode import Base64EncodeOperation
 from .base64_decode import Base64DecodeOperation
+from .url_encode import UrlEncodeOperation
+from .url_decode import UrlDecodeOperation
 
 __all__ = [
     'RemoveDuplicatesOperation',
@@ -41,4 +43,6 @@ __all__ = [
     'AddPrefixSuffixOperation',
     'Base64EncodeOperation',
     'Base64DecodeOperation',
+    'UrlEncodeOperation',
+    'UrlDecodeOperation',
 ]
