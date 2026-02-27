@@ -78,10 +78,8 @@ function AppRoutes() {
 function App() {
   useEffect(() => {
     const saved = localStorage.getItem('theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    document.documentElement.dataset.theme = saved ?? (prefersDark ? 'dark' : 'light');
-
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    document.documentElement.dataset.theme = saved ?? (mediaQuery.matches ? 'dark' : 'light');
     const handleChange = (e) => {
       if (!localStorage.getItem('theme')) {
         document.documentElement.dataset.theme = e.matches ? 'dark' : 'light';
