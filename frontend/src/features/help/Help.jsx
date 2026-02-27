@@ -164,6 +164,8 @@ const CATEGORIES = [
   },
 ];
 
+const TOTAL_OPS = CATEGORIES.reduce((sum, cat) => sum + cat.operations.length, 0);
+
 function OpCard({ op }) {
   return (
     <div className="op-card">
@@ -183,7 +185,7 @@ function OpCard({ op }) {
       </div>
       {op.params && (
         <div className="op-params">
-          <span className="op-params-label">Parameters:</span>
+          <span className="op-params-label">Parameters:</span>{' '}
           {op.params}
         </div>
       )}
@@ -196,7 +198,7 @@ export default function Help() {
     <PageLayout>
       <div className="help-page">
         <h1>Operations Reference</h1>
-        <p className="help-subtitle">21 operations across 4 categories.</p>
+        <p className="help-subtitle">{TOTAL_OPS} operations across {CATEGORIES.length} categories.</p>
         {CATEGORIES.map((cat) => (
           <section key={cat.name} className="help-category">
             <h2 className="help-category-title">{cat.name}</h2>
