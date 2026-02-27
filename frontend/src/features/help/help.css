@@ -54,7 +54,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-primary);
-  margin: 0 0 2px;
+  margin: 0 0 2px; /* intentional sub-grid gap between name and description */
 }
 
 .op-desc {
@@ -67,7 +67,6 @@
 .op-examples {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border-bottom: 1px solid var(--border);
 }
 
 .op-example {
@@ -79,7 +78,7 @@
 }
 
 .op-example-label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -89,7 +88,7 @@
 
 .op-example pre {
   margin: 0;
-  font-family: monospace;
+  font-family: 'SF Mono', 'Monaco', monospace;
   font-size: 0.8rem;
   color: var(--text-primary);
   white-space: pre-wrap;
@@ -102,6 +101,7 @@
   padding: var(--space-2) var(--space-4);
   font-size: 0.75rem;
   color: var(--text-secondary);
+  border-top: 1px solid var(--border);
 }
 
 .op-params-label {
