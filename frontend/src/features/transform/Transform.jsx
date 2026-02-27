@@ -45,6 +45,7 @@ export default function Transform() {
       'uppercase': 'UPPERCASE',
       'lowercase': 'LOWERCASE',
       'title_case': 'TITLE CASE',
+      'sentence_case': 'SENTENCE CASE',
     };
 
     return displayMap[opName] || opName.replace(/_/g, ' ').toUpperCase();
@@ -61,6 +62,10 @@ export default function Transform() {
       'filter_contains': 'Paste text and specify what lines should contain or not contain',
       'trim_lines': 'Paste text to remove leading and trailing whitespace from each line',
       'normalize_newlines': 'Paste text to normalize line endings',
+      'uppercase': 'Paste text to convert all letters to uppercase',
+      'lowercase': 'Paste text to convert all letters to lowercase',
+      'title_case': 'Paste text to capitalize the first letter of each word',
+      'sentence_case': 'Paste text to capitalize the first letter of each sentence',
     };
 
     return instructionMap[opName] || 'Select an operation and paste your text below';

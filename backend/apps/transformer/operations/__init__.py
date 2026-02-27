@@ -9,6 +9,10 @@ from .find_replace import FindReplaceOperation
 from .normalize_newlines import NormalizeNewlinesOperation
 from .filter_lines import FilterLinesOperation
 from .filter_contains import FilterContainsOperation
+from .uppercase import UppercaseOperation
+from .lowercase import LowercaseOperation
+from .title_case import TitleCaseOperation
+from .sentence_case import SentenceCaseOperation
 
 __all__ = [
     'RemoveDuplicatesOperation',
@@ -19,4 +23,8 @@ __all__ = [
     'NormalizeNewlinesOperation',
     'FilterLinesOperation',
     'FilterContainsOperation',
+    'UppercaseOperation',
+    'LowercaseOperation',
+    'TitleCaseOperation',
+    'SentenceCaseOperation',
 ]

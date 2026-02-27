@@ -17,7 +17,10 @@ export const OPERATION_CATEGORIES = {
     'trim_lines',
   ],
   Format: [
-    // future: 'uppercase', 'lowercase', 'title_case'
+    'uppercase',
+    'lowercase',
+    'title_case',
+    'sentence_case',
   ],
   Encoding: [
     // future: 'base64_encode', 'base64_decode', 'url_encode'

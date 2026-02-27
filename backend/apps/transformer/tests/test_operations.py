@@ -33,3 +33,40 @@ class RemoveEmptyLinesTest(TestCase):
         op = RemoveEmptyLinesOperation()
         result = op.execute("line1\n\nline2\n\n\nline3")
         self.assertEqual(result, "line1\nline2\nline3")
+
+
+class UppercaseOperationTest(TestCase):
+    def test_uppercase(self):
+        from apps.transformer.operations.uppercase import UppercaseOperation
+        op = UppercaseOperation()
+        self.assertEqual(op.execute("hello world"), "HELLO WORLD")
+
+    def test_empty(self):
+        from apps.transformer.operations.uppercase import UppercaseOperation
+        self.assertEqual(UppercaseOperation().execute(""), "")
+
+
+class LowercaseOperationTest(TestCase):
+    def test_lowercase(self):
+        from apps.transformer.operations.lowercase import LowercaseOperation
+        op = LowercaseOperation()
+        self.assertEqual(op.execute("HELLO World"), "hello world")
+
+
+class TitleCaseOperationTest(TestCase):
+    def test_title_case(self):
+        from apps.transformer.operations.title_case import TitleCaseOperation
+        op = TitleCaseOperation()
+        self.assertEqual(op.execute("hello world\nfoo bar"), "Hello World\nFoo Bar")
+
+
+class SentenceCaseOperationTest(TestCase):
+    def test_sentence_case(self):
+        from apps.transformer.operations.sentence_case import SentenceCaseOperation
+        op = SentenceCaseOperation()
+        result = op.execute("hello world. foo bar! baz qux?")
+        self.assertEqual(result, "Hello world. Foo bar! Baz qux?")
+
+    def test_empty(self):
+        from apps.transformer.operations.sentence_case import SentenceCaseOperation
+        self.assertEqual(SentenceCaseOperation().execute(""), "")
