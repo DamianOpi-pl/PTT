@@ -15,9 +15,11 @@ export default function Navbar() {
     navigate('/login');
   };
 
-  const [isDark, setIsDark] = useState(
-    document.documentElement.dataset.theme === 'dark'
-  );
+  const [isDark, setIsDark] = useState(() => {
+    const saved = localStorage.getItem('theme');
+    if (saved) return saved === 'dark';
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  });
 
   const toggleTheme = () => {
     const next = isDark ? 'light' : 'dark';
@@ -38,6 +40,7 @@ export default function Navbar() {
             className="btn-theme-toggle"
             onClick={toggleTheme}
             title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           >
             {isDark ? '☀' : '☾'}
           </button>
