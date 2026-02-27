@@ -38,6 +38,8 @@ export default function Transform() {
 
   const [previewText, setPreviewText] = useState(null);
 
+  const [isDragOver, setIsDragOver] = useState(false);
+
   const [toast, setToast] = useState(null);
   const toastTimerRef = useRef(null);
 
@@ -270,6 +272,42 @@ export default function Transform() {
     URL.revokeObjectURL(url);
   };
 
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragOver(false);
+
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+
+    if (!file.name.endsWith('.txt') && file.type !== 'text/plain') {
+      showToast('Only .txt files are supported');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (ev) => handleTextChange(ev.target.result);
+    reader.readAsText(file);
+  };
+
+  const handleFileUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => handleTextChange(ev.target.result);
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
   const currentText = steps[activeStep]?.text ?? '';
   const hasText = currentText.trim().length > 0;
   const currentStats = {
@@ -370,6 +408,15 @@ export default function Transform() {
                 >
                   ↓ .txt
                 </button>
+                <label className="btn-text-action" title="Upload .txt file">
+                  ↑ Upload
+                  <input
+                    type="file"
+                    accept=".txt,text/plain"
+                    style={{ display: 'none' }}
+                    onChange={handleFileUpload}
+                  />
+                </label>
               </div>
             </div>
 
@@ -380,25 +427,36 @@ export default function Transform() {
               </div>
             )}
 
-            {previewText !== null && previewText !== currentText && (
-              <div className="preview-badge">PREVIEW</div>
-            )}
-
-            <textarea
-              className={`unified-text-area${previewText !== null && previewText !== currentText ? ' preview-active' : ''}`}
-              value={previewText !== null ? previewText : currentText}
-              onChange={(e) => {
-                setPreviewText(null);
-                handleTextChange(e.target.value);
-              }}
-              onKeyDown={(e) => {
-                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !loading && selectedOperation && hasText) {
-                  e.preventDefault();
-                  handleTransform();
-                }
-              }}
-              placeholder={activeStep === 0 ? 'Paste or type your text here...' : ''}
-            />
+            <div
+              className={`drop-zone${isDragOver ? ' drag-over' : ''}`}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+            >
+              {isDragOver && (
+                <div className="drop-overlay">
+                  <span>Drop .txt file here</span>
+                </div>
+              )}
+              {previewText !== null && previewText !== currentText && (
+                <div className="preview-badge">PREVIEW</div>
+              )}
+              <textarea
+                className={`unified-text-area${previewText !== null && previewText !== currentText ? ' preview-active' : ''}`}
+                value={previewText !== null ? previewText : currentText}
+                onChange={(e) => {
+                  setPreviewText(null);
+                  handleTextChange(e.target.value);
+                }}
+                onKeyDown={(e) => {
+                  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !loading && selectedOperation && hasText) {
+                    e.preventDefault();
+                    handleTransform();
+                  }
+                }}
+                placeholder={activeStep === 0 ? 'Paste or type your text here...' : ''}
+              />
+            </div>
 
             <div className="text-stats-footer">
               {currentStats.lines} lines · {currentStats.words} words · {currentStats.chars} characters

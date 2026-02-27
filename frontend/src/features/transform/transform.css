@@ -978,3 +978,34 @@
   border-color: var(--accent);
   opacity: 0.85;
 }
+
+/* Drag and drop */
+.drop-zone {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.drop-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(95, 141, 125, 0.12);
+  border: 2px dashed var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.drop-overlay span {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+}
+
+.drop-zone.drag-over .unified-text-area {
+  opacity: 0.3;
+}
