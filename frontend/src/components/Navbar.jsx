@@ -1,6 +1,7 @@
 /**
  * Navigation Bar Component
  */
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../services/authContext';
 import './Navbar.css';
@@ -14,6 +15,17 @@ export default function Navbar() {
     navigate('/login');
   };
 
+  const [isDark, setIsDark] = useState(
+    document.documentElement.dataset.theme === 'dark'
+  );
+
+  const toggleTheme = () => {
+    const next = isDark ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem('theme', next);
+    setIsDark(!isDark);
+  };
+
   return (
     <nav className="navbar">
       <div className="navbar-container">
@@ -22,6 +34,13 @@ export default function Navbar() {
         </Link>
 
         <div className="navbar-menu">
+          <button
+            className="btn-theme-toggle"
+            onClick={toggleTheme}
+            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {isDark ? '☀' : '☾'}
+          </button>
           {isAuthenticated ? (
             <>
               <Link to="/" className="navbar-link">
