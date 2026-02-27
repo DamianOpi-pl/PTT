@@ -959,3 +959,22 @@
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+
+/* Live preview */
+.preview-badge {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--cream);
+  background: var(--charcoal);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-2);
+  display: inline-block;
+  opacity: 0.7;
+}
+
+.unified-text-area.preview-active {
+  border-color: var(--accent);
+  opacity: 0.85;
+}

@@ -8,6 +8,21 @@ import PageLayout from '../../components/PageLayout';
 import { OPERATION_CATEGORIES, UNCATEGORIZED } from './operationCategories';
 import './transform.css';
 
+// Client-side implementations of simple stateless operations (no API call needed)
+const CLIENT_SIDE_OPS = {
+  uppercase: (text) => text.toUpperCase(),
+  lowercase: (text) => text.toLowerCase(),
+  title_case: (text) => text.replace(/\b\w/g, c => c.toUpperCase()),
+  sentence_case: (text) => text.toLowerCase().replace(
+    /(^|[.!?]\s+)([a-z])/g,
+    (_, pre, ch) => pre + ch.toUpperCase()
+  ),
+  remove_empty_lines: (text) => text.split('\n').filter(l => l.trim()).join('\n'),
+  trim_lines: (text) => text.split('\n').map(l => l.trim()).join('\n'),
+  remove_duplicates: (text) => [...new Set(text.split('\n'))].join('\n'),
+  reverse_lines: (text) => text.split('\n').reverse().join('\n'),
+};
+
 export default function Transform() {
   const { isAuthenticated } = useAuth();
   const [operations, setOperations] = useState([]);
@@ -20,6 +35,8 @@ export default function Transform() {
   const [error, setError] = useState('');
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [collapsedCategories, setCollapsedCategories] = useState(new Set());
+
+  const [previewText, setPreviewText] = useState(null);
 
   const [toast, setToast] = useState(null);
   const toastTimerRef = useRef(null);
@@ -147,6 +164,29 @@ export default function Transform() {
       });
     }
   }, [selectedOperation]);
+
+  useEffect(() => {
+    if (!selectedOperation || !currentText) {
+      setPreviewText(null);
+      return;
+    }
+
+    const clientFn = CLIENT_SIDE_OPS[selectedOperation.name];
+    if (!clientFn) {
+      setPreviewText(null);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      try {
+        setPreviewText(clientFn(currentText));
+      } catch {
+        setPreviewText(null);
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [currentText, selectedOperation]);
 
   const handleTransform = async () => {
     if (!currentText.trim()) {
@@ -340,10 +380,17 @@ export default function Transform() {
               </div>
             )}
 
+            {previewText !== null && previewText !== currentText && (
+              <div className="preview-badge">PREVIEW</div>
+            )}
+
             <textarea
-              className="unified-text-area"
-              value={currentText}
-              onChange={(e) => handleTextChange(e.target.value)}
+              className={`unified-text-area${previewText !== null && previewText !== currentText ? ' preview-active' : ''}`}
+              value={previewText !== null ? previewText : currentText}
+              onChange={(e) => {
+                setPreviewText(null);
+                handleTextChange(e.target.value);
+              }}
               onKeyDown={(e) => {
                 if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !loading && selectedOperation && hasText) {
                   e.preventDefault();
