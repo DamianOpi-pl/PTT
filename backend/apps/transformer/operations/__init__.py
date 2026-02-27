@@ -15,6 +15,8 @@ from .title_case import TitleCaseOperation
 from .sentence_case import SentenceCaseOperation
 from .reverse_lines import ReverseLinesOperation
 from .shuffle_lines import ShuffleLinesOperation
+from .join_lines import JoinLinesOperation
+from .split_into_lines import SplitIntoLinesOperation
 
 __all__ = [
     'RemoveDuplicatesOperation',
@@ -31,4 +33,6 @@ __all__ = [
     'SentenceCaseOperation',
     'ReverseLinesOperation',
     'ShuffleLinesOperation',
+    'JoinLinesOperation',
+    'SplitIntoLinesOperation',
 ]

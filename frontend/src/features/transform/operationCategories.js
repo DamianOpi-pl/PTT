@@ -11,6 +11,8 @@ export const OPERATION_CATEGORIES = {
     'normalize_newlines',
     'reverse_lines',
     'shuffle_lines',
+    'join_lines',
+    'split_into_lines',
   ],
   Text: [
     'find_replace',

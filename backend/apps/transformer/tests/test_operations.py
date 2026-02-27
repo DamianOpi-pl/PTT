@@ -102,3 +102,36 @@ class ShuffleLinesOperationTest(TestCase):
         op1 = ShuffleLinesOperation(parameters={'seed': '42'})
         op2 = ShuffleLinesOperation(parameters={'seed': '42'})
         self.assertEqual(op1.execute(text), op2.execute(text))
+
+
+class JoinLinesOperationTest(TestCase):
+    def test_join_with_comma(self):
+        from apps.transformer.operations.join_lines import JoinLinesOperation
+        op = JoinLinesOperation(parameters={'delimiter': ', '})
+        self.assertEqual(op.execute("a\nb\nc"), "a, b, c")
+
+    def test_join_default_delimiter(self):
+        from apps.transformer.operations.join_lines import JoinLinesOperation
+        op = JoinLinesOperation()
+        self.assertEqual(op.execute("a\nb\nc"), "a, b, c")
+
+    def test_empty(self):
+        from apps.transformer.operations.join_lines import JoinLinesOperation
+        self.assertEqual(JoinLinesOperation().execute(""), "")
+
+
+class SplitIntoLinesOperationTest(TestCase):
+    def test_split_by_comma(self):
+        from apps.transformer.operations.split_into_lines import SplitIntoLinesOperation
+        op = SplitIntoLinesOperation(parameters={'delimiter': ','})
+        self.assertEqual(op.execute("a,b,c"), "a\nb\nc")
+
+    def test_trim_items(self):
+        from apps.transformer.operations.split_into_lines import SplitIntoLinesOperation
+        op = SplitIntoLinesOperation(parameters={'delimiter': ',', 'trim_items': True})
+        self.assertEqual(op.execute("a , b , c"), "a\nb\nc")
+
+    def test_no_trim(self):
+        from apps.transformer.operations.split_into_lines import SplitIntoLinesOperation
+        op = SplitIntoLinesOperation(parameters={'delimiter': ',', 'trim_items': False})
+        self.assertEqual(op.execute("a , b"), "a \n b")
