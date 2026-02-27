@@ -308,6 +308,18 @@ export default function Transform() {
     e.target.value = '';
   };
 
+  const handleClear = () => {
+    const hasContent = steps.length > 1 || currentText.trim().length > 0;
+    if (!hasContent) return;
+
+    if (steps.length > 1 && !window.confirm('Clear all steps and text?')) return;
+
+    setSteps([{ text: '' }]);
+    setActiveStep(0);
+    setStatistics(null);
+    setPreviewText(null);
+  };
+
   const currentText = steps[activeStep]?.text ?? '';
   const hasText = currentText.trim().length > 0;
   const currentStats = {
@@ -392,6 +404,14 @@ export default function Transform() {
               </div>
 
               <div className="text-header-actions">
+                <button
+                  className="btn-text-action"
+                  onClick={handleClear}
+                  disabled={steps.length === 1 && !currentText}
+                  title="Clear all text and steps"
+                >
+                  Clear
+                </button>
                 <button
                   className="btn-text-action"
                   onClick={handleCopyToClipboard}
