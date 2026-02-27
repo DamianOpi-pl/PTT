@@ -13,6 +13,8 @@ from .uppercase import UppercaseOperation
 from .lowercase import LowercaseOperation
 from .title_case import TitleCaseOperation
 from .sentence_case import SentenceCaseOperation
+from .reverse_lines import ReverseLinesOperation
+from .shuffle_lines import ShuffleLinesOperation
 
 __all__ = [
     'RemoveDuplicatesOperation',
@@ -27,4 +29,6 @@ __all__ = [
     'LowercaseOperation',
     'TitleCaseOperation',
     'SentenceCaseOperation',
+    'ReverseLinesOperation',
+    'ShuffleLinesOperation',
 ]

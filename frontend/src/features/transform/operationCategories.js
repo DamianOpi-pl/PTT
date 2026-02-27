@@ -9,6 +9,8 @@ export const OPERATION_CATEGORIES = {
     'remove_duplicates',
     'sort_lines',
     'normalize_newlines',
+    'reverse_lines',
+    'shuffle_lines',
   ],
   Text: [
     'find_replace',

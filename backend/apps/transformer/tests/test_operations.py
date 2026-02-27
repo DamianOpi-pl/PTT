@@ -70,3 +70,35 @@ class SentenceCaseOperationTest(TestCase):
     def test_empty(self):
         from apps.transformer.operations.sentence_case import SentenceCaseOperation
         self.assertEqual(SentenceCaseOperation().execute(""), "")
+
+
+class ReverseLinesOperationTest(TestCase):
+    def test_reverses_lines(self):
+        from apps.transformer.operations.reverse_lines import ReverseLinesOperation
+        op = ReverseLinesOperation()
+        result = op.execute("a\nb\nc")
+        self.assertEqual(result, "c\nb\na")
+
+    def test_single_line(self):
+        from apps.transformer.operations.reverse_lines import ReverseLinesOperation
+        self.assertEqual(ReverseLinesOperation().execute("only"), "only")
+
+    def test_empty(self):
+        from apps.transformer.operations.reverse_lines import ReverseLinesOperation
+        self.assertEqual(ReverseLinesOperation().execute(""), "")
+
+
+class ShuffleLinesOperationTest(TestCase):
+    def test_shuffle_preserves_lines(self):
+        from apps.transformer.operations.shuffle_lines import ShuffleLinesOperation
+        text = "a\nb\nc\nd\ne"
+        op = ShuffleLinesOperation(parameters={'seed': '42'})
+        result = op.execute(text)
+        self.assertEqual(sorted(result.splitlines()), sorted(text.splitlines()))
+
+    def test_reproducible_with_seed(self):
+        from apps.transformer.operations.shuffle_lines import ShuffleLinesOperation
+        text = "a\nb\nc\nd\ne"
+        op1 = ShuffleLinesOperation(parameters={'seed': '42'})
+        op2 = ShuffleLinesOperation(parameters={'seed': '42'})
+        self.assertEqual(op1.execute(text), op2.execute(text))
