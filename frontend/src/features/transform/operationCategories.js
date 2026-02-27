@@ -6,7 +6,7 @@
 export const OPERATION_CATEGORIES = {
   Lines: [
     'remove_empty_lines',
-    'remove_duplicate_lines',
+    'remove_duplicates',
     'sort_lines',
     'normalize_newlines',
   ],

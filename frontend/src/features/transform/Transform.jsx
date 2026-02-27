@@ -25,14 +25,14 @@ export default function Transform() {
   const getOperationDisplay = (opName) => {
     const displayMap = {
       'remove_empty_lines': 'REMOVE EMPTY',
-      'remove_duplicate_lines': 'REMOVE DUPLICATES',
+      'remove_duplicates': 'REMOVE DUPLICATES',
       'sort_lines': 'SORT LINES',
       'reverse_lines': 'REVERSE ORDER',
       'number_lines': 'ADD NUMBERS',
       'find_replace': 'FIND & REPLACE',
       'filter_lines': 'FILTER KEYWORDS',
       'filter_contains': 'ROW FILTER',
-      'trim_whitespace': 'TRIM SPACES',
+      'trim_lines': 'TRIM SPACES',
       'uppercase': 'UPPERCASE',
       'lowercase': 'LOWERCASE',
       'title_case': 'TITLE CASE',
