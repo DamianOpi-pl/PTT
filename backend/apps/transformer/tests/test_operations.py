@@ -135,3 +135,24 @@ class SplitIntoLinesOperationTest(TestCase):
         from apps.transformer.operations.split_into_lines import SplitIntoLinesOperation
         op = SplitIntoLinesOperation(parameters={'delimiter': ',', 'trim_items': False})
         self.assertEqual(op.execute("a , b"), "a \n b")
+
+
+class AddPrefixSuffixOperationTest(TestCase):
+    def test_add_prefix(self):
+        from apps.transformer.operations.add_prefix_suffix import AddPrefixSuffixOperation
+        op = AddPrefixSuffixOperation(parameters={'prefix': '- '})
+        self.assertEqual(op.execute("apple\nbanana"), "- apple\n- banana")
+
+    def test_add_suffix(self):
+        from apps.transformer.operations.add_prefix_suffix import AddPrefixSuffixOperation
+        op = AddPrefixSuffixOperation(parameters={'suffix': ';'})
+        self.assertEqual(op.execute("apple\nbanana"), "apple;\nbanana;")
+
+    def test_add_both(self):
+        from apps.transformer.operations.add_prefix_suffix import AddPrefixSuffixOperation
+        op = AddPrefixSuffixOperation(parameters={'prefix': '"', 'suffix': '"'})
+        self.assertEqual(op.execute("apple\nbanana"), '"apple"\n"banana"')
+
+    def test_empty_input(self):
+        from apps.transformer.operations.add_prefix_suffix import AddPrefixSuffixOperation
+        self.assertEqual(AddPrefixSuffixOperation().execute(""), "")

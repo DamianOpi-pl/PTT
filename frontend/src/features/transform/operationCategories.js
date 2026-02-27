@@ -19,6 +19,7 @@ export const OPERATION_CATEGORIES = {
     'filter_lines',
     'filter_contains',
     'trim_lines',
+    'add_prefix_suffix',
   ],
   Format: [
     'uppercase',

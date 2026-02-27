@@ -17,6 +17,7 @@ from .reverse_lines import ReverseLinesOperation
 from .shuffle_lines import ShuffleLinesOperation
 from .join_lines import JoinLinesOperation
 from .split_into_lines import SplitIntoLinesOperation
+from .add_prefix_suffix import AddPrefixSuffixOperation
 
 __all__ = [
     'RemoveDuplicatesOperation',
@@ -35,4 +36,5 @@ __all__ = [
     'ShuffleLinesOperation',
     'JoinLinesOperation',
     'SplitIntoLinesOperation',
+    'AddPrefixSuffixOperation',
 ]
