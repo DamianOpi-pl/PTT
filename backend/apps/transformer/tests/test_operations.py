@@ -266,3 +266,23 @@ class FindReplaceEscapeSequencesTest(TestCase):
         })
         result = op.execute("say hello")
         self.assertEqual(result, "say hi")
+
+    def test_carriage_return_in_replace(self):
+        """\r in replace field inserts a carriage return"""
+        op = FindReplaceOperation(parameters={'find': ',', 'replace': r'\r'})
+        result = op.execute("a,b")
+        self.assertEqual(result, "a\rb")
+
+    def test_combined_escapes_in_find(self):
+        """\\r\\n in find matches Windows line endings"""
+        op = FindReplaceOperation(parameters={'find': r'\r\n', 'replace': r'\n'})
+        result = op.execute("a\r\nb\r\nc")
+        self.assertEqual(result, "a\nb\nc")
+
+    def test_escape_in_find_case_insensitive(self):
+        """escape sequence in find works with case_sensitive=False"""
+        op = FindReplaceOperation(parameters={
+            'find': r'\n', 'replace': ',', 'case_sensitive': False
+        })
+        result = op.execute("a\nb\nc")
+        self.assertEqual(result, "a,b,c")

@@ -1,8 +1,13 @@
 """
 Find and replace operation
 """
+import re
+
 from ..base import BaseOperation
 from ..registry import registry
+
+_ESCAPE_RE = re.compile(r'\\(\\|n|t|r)')
+_ESCAPE_MAP = {'\\': '\\', 'n': '\n', 't': '\t', 'r': '\r'}
 
 
 @registry.register
@@ -14,7 +19,7 @@ class FindReplaceOperation(BaseOperation):
 
     @classmethod
     def get_parameter_schema(cls):
-        hint = r'Use \n (newline), \t (tab), \\ (backslash)'
+        hint = r'Use \n (newline), \t (tab), \r (carriage return), \\ (backslash)'
         return [
             {
                 'name': 'find',
@@ -38,17 +43,10 @@ class FindReplaceOperation(BaseOperation):
             }
         ]
 
-    def _decode_escapes(self, s: str) -> str:
+    @staticmethod
+    def _decode_escapes(s: str) -> str:
         """Decode \\n, \\t, \\r, \\\\ into their real characters."""
-        sentinel = '\x00'
-        return (
-            s
-            .replace('\\\\', sentinel)
-            .replace('\\n', '\n')
-            .replace('\\t', '\t')
-            .replace('\\r', '\r')
-            .replace(sentinel, '\\')
-        )
+        return _ESCAPE_RE.sub(lambda m: _ESCAPE_MAP[m.group(1)], s)
 
     def validate_parameters(self):
         """Validate that 'find' parameter is provided"""
@@ -70,6 +68,5 @@ class FindReplaceOperation(BaseOperation):
         if case_sensitive:
             return text.replace(find, replace)
         else:
-            import re
             pattern = re.compile(re.escape(find), re.IGNORECASE)
             return pattern.sub(replace, text)
