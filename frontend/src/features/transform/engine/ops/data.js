@@ -116,11 +116,15 @@ function parseSingleColumn(spec) {
   return columns[0];
 }
 
-const NUMBER_CHARS_RE = /[^\d.,-]/g;
+// What may surround a number without making the cell "text": spaces, currency and percent signs.
+const NUMBER_DECORATION_RE = /[\s\u00A0\u202F$€£%]|zł|pln|eur|usd|gbp/gi;
+const PLAIN_NUMBER_RE = /^[+-]?[\d.,]*\d[\d.,]*$/;
 const OTHER_MARK = { ',': '.', '.': ',' };
 
+/** The digits and marks of a cell, or '' when the cell is not a number ("ORD-123", "ann2@x.pl", "1e5"). */
 function compactNumber(cell) {
-  return cell.replace(NUMBER_CHARS_RE, '');
+  const compact = cell.replace(NUMBER_DECORATION_RE, '');
+  return PLAIN_NUMBER_RE.test(compact) ? compact.replace(/^\+/, '') : '';
 }
 
 function countOf(text, mark) {
@@ -155,7 +159,7 @@ export function detectDecimalMark(cells) {
 export function parseLooseNumber(cell, decimalMark) {
   const compact = compactNumber(cell);
   const [whole, fraction, ...rest] = decimalMark ? compact.split(decimalMark) : [compact];
-  if (rest.length > 0 || !/\d/.test(compact)) return null;
+  if (rest.length > 0 || compact === '') return null;
   const grouped = /^-?\d{1,3}(?:[.,]\d{3})+$/.test(whole);
   if (!grouped && !/^-?\d*$/.test(whole)) return null;
   if (fraction !== undefined && !/^\d*$/.test(fraction)) return null;

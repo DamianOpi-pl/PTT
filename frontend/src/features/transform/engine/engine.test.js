@@ -21,8 +21,8 @@ test('every operation is well formed and its example runs', () => {
 });
 
 test('every operation survives empty text and a large input', () => {
-  const big = 'Zażółć gęślą jaźń 12345;lorem;ipsum 👍\r\n'.repeat(20000);
-  const filled = { find: 'a', keywords: 'a', search_text: 'a', other: 'a', template: '{1}' };
+  const big = 'Zażółć gęślą jaźń;12345;lorem ipsum 👍\r\n'.repeat(20000);
+  const filled = { find: 'a', keywords: 'a', search_text: 'a', other: 'a', template: '{1}', column: '2' };
   for (const op of OPERATIONS) {
     if (op.name === 'base64_decode' || op.name === 'format_json') continue;
     assert.equal(typeof run(op.name, '', filled), 'string', `empty: ${op.name}`);
@@ -428,4 +428,41 @@ test('tools can be found with Polish words, with or without accents', async () =
   assert.ok(found('średnik').includes('convert_delimiter'));
   assert.ok(found('Semicolon').includes('convert_delimiter'));
   assert.deepEqual(found('xyzzy'), []);
+});
+
+// --- Third review round ---
+
+test('only real numbers count as numbers', () => {
+  assert.equal(
+    run('column_totals', 'id;x\nORD-123;1\nORD-124;2\n5;3\n1e5;4', { column: '1' }),
+    'Numbers found: 1\nSum: 5\nAverage: 5\nSmallest: 5\nLargest: 5\nSkipped (not a number): 3'
+  );
+  assert.equal(
+    run('column_totals', '12,5%\n€ 3,50\n1 234,50 PLN\n-1,5 zł\n(5)', { column: '1', has_header: false, delimiter: 'Tab' }).split('\n')[1],
+    'Sum: 1249'
+  );
+  assert.equal(
+    run('sort_by_column', 'zed@x.pl\nann2@x.pl\nbob@x.pl', { column: '1', has_header: false, delimiter: 'Tab' }),
+    'ann2@x.pl\nbob@x.pl\nzed@x.pl'
+  );
+});
+
+test('remove html copes with whole pages, tables and awkward tags', () => {
+  const strip = (html) => run('strip_html', html);
+  assert.equal(strip('<!DOCTYPE html><?xml version="1.0"?><html><head><title>T</title></head><body><p>Hi</p></body></html>'), 'Hi');
+  assert.equal(strip('<table><tr><td>Name</td><td>City</td></tr><tr><td>Ann</td><th>Kr</th></tr></table>'), 'Name\tCity\nAnn\tKr');
+  assert.equal(strip('<table>\n  <tr>\n    <td>Name</td>\n    <td>City</td>\n  </tr>\n</table>'), 'Name\tCity');
+  assert.equal(strip('<a title="a>b" href=\'x>y\'>link</a> text'), 'link text');
+  assert.equal(strip('Gr&uuml;&szlig;e caf&eacute; 5 &times; 3 &pound; &zdot;&oacute;&lstrok;&cacute; &Zdot;&Lstrok;'), 'Grüße café 5 × 3 £ żółć ŻŁ');
+  assert.equal(strip('line one <b>bold</b>\nline two'), 'line one bold\nline two');
+  assert.equal(strip('<header>Top</header><p>Body</p>'), 'Top\nBody');
+  assertFast(() => strip('<a "'.repeat(200000)), 1500, 'unbalanced quotes');
+  assertFast(() => strip("<a '".repeat(100000) + '<a "'.repeat(100000)), 1500, 'mixed quotes');
+});
+
+test('links inside Polish quotation marks are extracted cleanly', () => {
+  assert.equal(
+    run('extract_matches', 'Zobacz „https://x.pl/a” oraz «https://y.pl/b» i https://z.pl/q…', { what: 'Links (URLs)' }),
+    'https://x.pl/a\nhttps://y.pl/b\nhttps://z.pl/q'
+  );
 });

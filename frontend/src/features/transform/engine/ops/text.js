@@ -34,11 +34,11 @@ const NO_DECOMPOSITION_RE = new RegExp(`[${Object.keys(NO_DECOMPOSITION).join(''
 const EXTRACT_PATTERNS = {
   // The lookbehind stops the search restarting inside a long run of letters (keeps it fast).
   'Email addresses': /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}/gu,
-  'Links (URLs)': /\b(?:https?:\/\/|www\.)[^\s<>"'`]+/gi,
+  'Links (URLs)': /\b(?:https?:\/\/|www\.)[^\s<>"'`„“”‘’«»‹›]+/gi,
   Numbers: /(?<![\p{L}\p{N}_])-?\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*/gu,
   'IP addresses': /\b(?:\d{1,3}\.){3}\d{1,3}\b/g,
 };
-const TRAILING_PUNCTUATION_RE = /[.,;:!?\]}]+$/;
+const TRAILING_PUNCTUATION_RE = /[.,;:!?\]}…]+$/;
 // 1,234,567.89 or 1.234.567,89: separators that group thousands
 const GROUPED_NUMBER_RE = /^-?\d{1,3}(?:([.,])\d{3})(?:\1\d{3})*(?:[.,]\d+)?$/;
 

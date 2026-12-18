@@ -3,7 +3,7 @@
  * Everything runs in the browser — the text never leaves the user's computer.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { historyAPI } from '../../services/api';
 import { useAuth } from '../../services/authContext';
 import PageLayout from '../../components/PageLayout';
@@ -65,7 +65,13 @@ export default function Transform() {
   const [source, setSource] = useState(null);
   // Options are kept per tool, so switching tools and coming back does not lose them.
   // History's "run again" hands over the saved text and options through the router.
-  const { state: handover } = useLocation();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const handover = location.state;
+  // Use the hand-over once: left in the browser history it would overwrite later edits on reload or Back.
+  useEffect(() => {
+    if (handover) navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, [handover, navigate, location.pathname, location.search]);
   const [parametersByTool, setParametersByTool] = useState(() =>
     handover?.parameters ? { [operation.name]: handover.parameters } : {}
   );
