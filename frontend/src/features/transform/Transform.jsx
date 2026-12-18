@@ -1,607 +1,366 @@
 /**
- * Transform Component - Text First Workflow with Before/After Toggle
+ * Transform page: paste or drop text on the left, pick a tool, get the result on the right.
+ * Everything runs in the browser — the text never leaves the user's computer.
  */
-import { useState, useEffect, useRef } from 'react';
-import { transformAPI, historyAPI } from '../../services/api';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { historyAPI } from '../../services/api';
 import { useAuth } from '../../services/authContext';
 import PageLayout from '../../components/PageLayout';
-import { OPERATION_CATEGORIES, UNCATEGORIZED } from './operationCategories';
+import OperationsSidebar from './OperationsSidebar';
+import ParametersPanel from './ParametersPanel';
+import ResultPane from './ResultPane';
+import { OPERATIONS, getOperation, missingRequired, resolveParams } from './engine/registry.js';
+import { countStats } from './engine/textUtils.js';
+import { useTransformRunner } from './engine/useTransformRunner.js';
+import { FileReadError, downloadText, formatBytes, formatCount, readTextFile } from './engine/fileIO.js';
 import './transform.css';
 
-// Client-side implementations of simple stateless operations (no API call needed)
-const CLIENT_SIDE_OPS = {
-  uppercase: (text) => text.toUpperCase(),
-  lowercase: (text) => text.toLowerCase(),
-  title_case: (text) => text.replace(/\b\w/g, c => c.toUpperCase()),
-  sentence_case: (text) => text.toLowerCase().replace(
-    /(^|[.!?]\s+)([a-z])/g,
-    (_, pre, ch) => pre + ch.toUpperCase()
-  ),
-  remove_empty_lines: (text) => text.split('\n').filter(l => l.trim()).join('\n'),
-  trim_lines: (text) => text.split('\n').map(l => l.trim()).join('\n'),
-  remove_duplicates: (text) => [...new Set(text.split('\n'))].join('\n'),
-  reverse_lines: (text) => text.split('\n').reverse().join('\n'),
-};
+const LAST_OPERATION_KEY = 'ptt.lastOperation';
+const INPUT_SYNC_MS = 250;
+const TOAST_MS = 2500;
+const CLEAR_CONFIRM_MS = 3000;
+// Above this size the input is shown as a read-only preview so the page stays fast.
+const INPUT_EDIT_LIMIT = 1_000_000;
+const INPUT_PREVIEW_CHARS = 200_000;
+const HTTP_TOO_LARGE = 413;
+
+function loadLastOperation() {
+  try {
+    return getOperation(localStorage.getItem(LAST_OPERATION_KEY)) ?? OPERATIONS[0];
+  } catch {
+    return OPERATIONS[0];
+  }
+}
+
+function rememberOperation(name) {
+  try {
+    localStorage.setItem(LAST_OPERATION_KEY, name);
+  } catch {
+    // Storage can be unavailable (private mode); remembering the tool is optional.
+  }
+}
 
 export default function Transform() {
   const { isAuthenticated } = useAuth();
-  const [operations, setOperations] = useState([]);
-  const [selectedOperation, setSelectedOperation] = useState(null);
+  const [operation, setOperation] = useState(loadLastOperation);
   const [parameters, setParameters] = useState({});
   const [steps, setSteps] = useState([{ text: '' }]);
   const [activeStep, setActiveStep] = useState(0);
-  const [statistics, setStatistics] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [inputVersion, setInputVersion] = useState(0);
   const [error, setError] = useState('');
-  const [sidebarSearch, setSidebarSearch] = useState('');
-  const [collapsedCategories, setCollapsedCategories] = useState(new Set());
-
-  const [previewText, setPreviewText] = useState(null);
-
   const [isDragOver, setIsDragOver] = useState(false);
   const [clearConfirm, setClearConfirm] = useState(false);
-
   const [toast, setToast] = useState(null);
+
+  const inputRef = useRef(null);
+  const syncTimerRef = useRef(null);
   const toastTimerRef = useRef(null);
+  const clearTimerRef = useRef(null);
 
-  // Derive currentText early — used in useEffect dependency arrays below
   const currentText = steps[activeStep]?.text ?? '';
-  const hasText = currentText.trim().length > 0;
+  const hasText = currentText.length > 0;
+  const isLargeInput = currentText.length > INPUT_EDIT_LIMIT;
 
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    };
-  }, []);
+  const missing = useMemo(() => missingRequired(operation, parameters), [operation, parameters]);
+  const request = useMemo(
+    () =>
+      hasText && missing.length === 0
+        ? { name: operation.name, text: currentText, params: resolveParams(operation, parameters) }
+        : null,
+    [hasText, missing, operation, parameters, currentText]
+  );
+  const result = useTransformRunner(request);
+  const inputStats = useMemo(() => countStats(currentText), [currentText]);
+
+  useEffect(
+    () => () => {
+      clearTimeout(syncTimerRef.current);
+      clearTimeout(toastTimerRef.current);
+      clearTimeout(clearTimerRef.current);
+    },
+    []
+  );
 
   const showToast = (message) => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    clearTimeout(toastTimerRef.current);
     setToast(message);
-    toastTimerRef.current = setTimeout(() => setToast(null), 2000);
+    toastTimerRef.current = setTimeout(() => setToast(null), TOAST_MS);
   };
 
-  // Map operations to display names
-  const getOperationDisplay = (opName) => {
-    const displayMap = {
-      'remove_empty_lines': 'REMOVE EMPTY',
-      'remove_duplicates': 'REMOVE DUPLICATES',
-      'sort_lines': 'SORT LINES',
-      'reverse_lines': 'REVERSE ORDER',
-      'shuffle_lines': 'SHUFFLE LINES',
-      'join_lines': 'JOIN LINES',
-      'split_into_lines': 'SPLIT TO LINES',
-      'number_lines': 'ADD NUMBERS',
-      'find_replace': 'FIND & REPLACE',
-      'filter_lines': 'FILTER KEYWORDS',
-      'filter_contains': 'ROW FILTER',
-      'trim_lines': 'TRIM SPACES',
-      'add_prefix_suffix': 'PREFIX / SUFFIX',
-      'uppercase': 'UPPERCASE',
-      'lowercase': 'LOWERCASE',
-      'title_case': 'TITLE CASE',
-      'sentence_case': 'SENTENCE CASE',
-      'base64_encode': 'BASE64 ENCODE',
-      'base64_decode': 'BASE64 DECODE',
-      'url_encode': 'URL ENCODE',
-      'url_decode': 'URL DECODE',
-    };
-
-    return displayMap[opName] || opName.replace(/_/g, ' ').toUpperCase();
-  };
-
-  // Get instruction text for each operation
-  const getOperationInstruction = (opName) => {
-    const instructionMap = {
-      'remove_empty_lines': 'Paste text with empty lines to remove them',
-      'remove_duplicates': 'Paste text with duplicate lines to remove repeating entries',
-      'sort_lines': 'Paste text to sort lines alphabetically',
-      'find_replace': 'Paste text and specify what to find and replace',
-      'filter_lines': 'Paste text and enter keywords to filter by',
-      'filter_contains': 'Paste text and specify what lines should contain or not contain',
-      'trim_lines': 'Paste text to remove leading and trailing whitespace from each line',
-      'add_prefix_suffix': 'Paste text and specify a prefix or suffix to add to each line',
-      'normalize_newlines': 'Paste text to normalize line endings',
-      'reverse_lines': 'Paste text to reverse the order of lines',
-      'shuffle_lines': 'Paste text to shuffle lines into random order',
-      'join_lines': 'Paste multi-line text to join all lines into one (with delimiter)',
-      'split_into_lines': 'Paste text with a delimiter to split it into separate lines',
-      'uppercase': 'Paste text to convert all letters to uppercase',
-      'lowercase': 'Paste text to convert all letters to lowercase',
-      'title_case': 'Paste text to capitalize the first letter of each word',
-      'sentence_case': 'Paste text to capitalize the first letter of each sentence',
-      'base64_encode': 'Paste text to convert it to Base64 encoding',
-      'base64_decode': 'Paste Base64 encoded text to decode it back to plain text',
-      'url_encode': 'Paste text to percent-encode it for safe use in URLs',
-      'url_decode': 'Paste URL-encoded text to decode it back to readable form',
-    };
-
-    return instructionMap[opName] || 'Select an operation and paste your text below';
-  };
-
-  const buildCategoryGroups = (ops, search) => {
-    const searchLower = search.trim().toLowerCase();
-    const assigned = new Set();
-    const groups = Object.entries(OPERATION_CATEGORIES).map(([category, opNames]) => {
-      const catOps = ops
-        .filter(op => opNames.includes(op.name))
-        .filter(op => !searchLower || getOperationDisplay(op.name).toLowerCase().includes(searchLower));
-      opNames.forEach(n => assigned.add(n));
-      return { category, ops: catOps };
-    });
-    const uncategorized = ops
-      .filter(op => !assigned.has(op.name))
-      .filter(op => !searchLower || getOperationDisplay(op.name).toLowerCase().includes(searchLower));
-    if (uncategorized.length > 0) {
-      groups.push({ category: UNCATEGORIZED, ops: uncategorized });
-    }
-    return searchLower
-      ? groups.filter(g => g.ops.length > 0)
-      : groups;
-  };
-
-  const toggleCategory = (category) => {
-    setCollapsedCategories(prev => {
-      const next = new Set(prev);
-      if (next.has(category)) next.delete(category);
-      else next.add(category);
-      return next;
-    });
-  };
-
-  useEffect(() => {
-    const loadOperations = async () => {
-      try {
-        const ops = await transformAPI.getOperations();
-        setOperations(ops);
-        if (ops.length > 0) {
-          setSelectedOperation(ops[0]);
-        }
-      } catch (err) {
-        console.error('Failed to load operations:', err);
-      }
-    };
-
-    loadOperations();
-  }, []);
-
-  useEffect(() => {
-    if (!selectedOperation) return;
-    const entry = Object.entries(OPERATION_CATEGORIES).find(([, names]) =>
-      names.includes(selectedOperation.name)
+  /** Save what was typed into the active step (later steps depended on the old text, so drop them). */
+  const commitInput = (value) => {
+    setSteps((prev) =>
+      (prev[activeStep]?.text ?? '') === value ? prev : [...prev.slice(0, activeStep), { text: value }]
     );
-    if (entry) {
-      setCollapsedCategories(prev => {
-        const next = new Set(prev);
-        next.delete(entry[0]);
-        return next;
-      });
+  };
+
+  const flushInput = () => {
+    clearTimeout(syncTimerRef.current);
+    if (inputRef.current && !isLargeInput) {
+      commitInput(inputRef.current.value);
     }
-  }, [selectedOperation]);
+  };
 
-  useEffect(() => {
-    if (!selectedOperation || !currentText) {
-      setPreviewText(null);
-      return;
-    }
+  const handleInputChange = () => {
+    clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(() => {
+      if (inputRef.current) commitInput(inputRef.current.value);
+    }, INPUT_SYNC_MS);
+  };
 
-    const clientFn = CLIENT_SIDE_OPS[selectedOperation.name];
-    if (!clientFn) {
-      setPreviewText(null);
-      return;
-    }
+  /** Replace the text of the active step from code (file, clear). */
+  const replaceInput = (text) => {
+    clearTimeout(syncTimerRef.current);
+    setSteps((prev) => [...prev.slice(0, activeStep), { text }]);
+    setInputVersion((version) => version + 1);
+  };
 
-    const timer = setTimeout(() => {
-      try {
-        setPreviewText(clientFn(currentText));
-      } catch {
-        setPreviewText(null);
-      }
-    }, 300);
+  /** Very large pastes skip the text box (which would freeze) and go straight into the step. */
+  const handlePaste = (e) => {
+    const pasted = e.clipboardData?.getData('text') ?? '';
+    if (pasted.length <= INPUT_EDIT_LIMIT) return;
+    e.preventDefault();
+    replaceInput(pasted);
+    showToast(`Pasted ${formatCount(pasted.length)} characters`);
+  };
 
-    return () => clearTimeout(timer);
-  }, [currentText, selectedOperation]);
-
-  const handleTransform = async () => {
-    if (!currentText.trim()) {
-      setError('Please enter some text to transform');
-      return;
-    }
-
-    setLoading(true);
+  const selectOperation = (next) => {
+    flushInput();
+    setOperation(next);
+    setParameters({});
     setError('');
-
-    try {
-      const result = await transformAPI.transform(
-        currentText,
-        selectedOperation.name,
-        parameters
-      );
-
-      const newStep = { text: result.output_text };
-      setSteps(prev => [...prev.slice(0, activeStep + 1), newStep]);
-      setActiveStep(activeStep + 1);
-      setStatistics(result.statistics);
-    } catch (err) {
-      setError(err.response?.data?.error || 'Transformation failed');
-      console.error('Transform error:', err);
-    } finally {
-      setLoading(false);
-    }
+    rememberOperation(next.name);
   };
 
-  const handleTextChange = (value) => {
-    setSteps(prev => [
-      ...prev.slice(0, activeStep),
-      { text: value },
-    ]);
+  const goToStep = (index) => {
+    if (index === activeStep) return;
+    flushInput();
+    setActiveStep(index);
   };
 
-  const handleSaveToHistory = async () => {
-    if (steps.length < 2) {
-      setError('Nothing to save. Please run a transformation first.');
-      return;
-    }
-
-    try {
-      await historyAPI.create({
-        operation: selectedOperation.name,
-        parameters,
-        input_text: steps[0].text,
-        output_text: currentText,
-        statistics,
-      });
-      showToast('Saved to history');
-    } catch (err) {
-      setError('Failed to save to history');
-      console.error('Save error:', err);
-    }
+  const handleContinue = () => {
+    if (result.status !== 'done') return;
+    setSteps((prev) => [...prev.slice(0, activeStep + 1), { text: result.output, label: operation.label }]);
+    setActiveStep(activeStep + 1);
   };
 
-  const handleCopyToClipboard = async () => {
-    if (!currentText) return;
-
+  const handleCopy = async () => {
+    if (result.status !== 'done' || !result.output) return;
     try {
-      await navigator.clipboard.writeText(currentText);
-      showToast('Copied to clipboard');
-    } catch (err) {
-      console.error('Copy failed:', err);
+      await navigator.clipboard.writeText(result.output);
+      showToast('Result copied');
+    } catch {
+      showToast('Could not copy automatically — use Download instead');
     }
   };
 
   const handleDownload = () => {
-    if (!currentText) return;
-
-    const label = activeStep === 0 ? 'start' : String(activeStep);
-    const blob = new Blob([currentText], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `step-${label}-${Date.now()}.txt`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    if (result.status !== 'done' || !result.output) return;
+    downloadText(result.output, `${operation.name}-result.txt`);
   };
 
-  const handleDragOver = (e) => {
-    e.preventDefault();
-    setIsDragOver(true);
-  };
-
-  const handleDragLeave = (e) => {
-    e.preventDefault();
-    setIsDragOver(false);
+  const loadFile = async (file) => {
+    if (!file) return;
+    setError('');
+    try {
+      const { text, encoding } = await readTextFile(file);
+      replaceInput(text);
+      showToast(`Loaded ${file.name} (${formatBytes(file.size)}, ${encoding})`);
+    } catch (err) {
+      setError(err instanceof FileReadError ? err.message : 'The file could not be opened.');
+    }
   };
 
   const handleDrop = (e) => {
     e.preventDefault();
     setIsDragOver(false);
-
-    const file = e.dataTransfer.files[0];
-    if (!file) return;
-
-    if (!file.name.endsWith('.txt') && file.type !== 'text/plain') {
-      showToast('Only .txt files are supported');
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (ev) => handleTextChange(ev.target.result);
-    reader.readAsText(file);
+    loadFile(e.dataTransfer.files[0]);
   };
 
   const handleFileUpload = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => handleTextChange(ev.target.result);
-    reader.readAsText(file);
+    loadFile(e.target.files[0]);
     e.target.value = '';
   };
 
   const handleClear = () => {
-    const hasContent = steps.length > 1 || currentText.trim().length > 0;
-    if (!hasContent) return;
-
-    if (steps.length > 1) {
-      if (!clearConfirm) {
-        setClearConfirm(true);
-        setTimeout(() => setClearConfirm(false), 3000);
-        return;
-      }
-      setClearConfirm(false);
+    if (steps.length > 1 && !clearConfirm) {
+      setClearConfirm(true);
+      clearTimerRef.current = setTimeout(() => setClearConfirm(false), CLEAR_CONFIRM_MS);
+      return;
     }
-
+    clearTimeout(clearTimerRef.current);
+    clearTimeout(syncTimerRef.current);
+    setClearConfirm(false);
     setSteps([{ text: '' }]);
     setActiveStep(0);
-    setStatistics(null);
-    setPreviewText(null);
+    setInputVersion((version) => version + 1);
+    setError('');
   };
 
-  const currentStats = {
-    lines: currentText ? currentText.split('\n').length : 0,
-    words: currentText.trim() ? currentText.trim().split(/\s+/).filter(Boolean).length : 0,
-    chars: currentText.length,
+  const handleSaveToHistory = async () => {
+    if (result.status !== 'done') return;
+    try {
+      await historyAPI.create({
+        operation: operation.name,
+        parameters: request.params,
+        input_text: currentText,
+        output_text: result.output,
+        statistics: { input: inputStats, output: result.stats },
+      });
+      showToast('Saved to history');
+    } catch (err) {
+      setError(
+        err.response?.status === HTTP_TOO_LARGE
+          ? 'This text is too large to save to history. You can still download the result.'
+          : 'Could not save to history. Please try again.'
+      );
+    }
   };
+
+  const handleKeyDown = (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleContinue();
+    } else if (e.shiftKey && e.key.toLowerCase() === 'c') {
+      e.preventDefault();
+      handleCopy();
+    }
+  };
+
+  const canClear = steps.length > 1 || hasText;
 
   return (
     <PageLayout showAd={true}>
-    <div className="transform-container">
-      <div className="transform-header">
-        <h1>Text Transformer</h1>
-        <p>Start by entering your text below</p>
-      </div>
+      <div className="transform-container" onKeyDown={handleKeyDown}>
+        <div className="transform-content">
+          <OperationsSidebar selectedName={operation.name} onSelect={selectOperation} />
 
-      {error && <div className="error-message">{error}</div>}
+          <div className="main-content">
+            <header className="tool-intro">
+              <h1 className="tool-title">{operation.label}</h1>
+              <p className="tool-description">{operation.description}</p>
+              <p className="tool-privacy">Works in your browser — your text is not sent anywhere.</p>
+            </header>
 
-      <div className="transform-content">
-        {/* Full-height Operations Sidebar */}
-        <div className="operations-sidebar">
-          <div className="sidebar-search">
-            <input
-              type="text"
-              className="sidebar-search-input"
-              placeholder="Filter operations..."
-              value={sidebarSearch}
-              onChange={(e) => setSidebarSearch(e.target.value)}
-            />
-          </div>
-
-          {buildCategoryGroups(operations, sidebarSearch).map(({ category, ops: catOps }) => {
-            const isCollapsed = !sidebarSearch && collapsedCategories.has(category);
-            return (
-              <div key={category} className="operation-category">
-                <button
-                  className="category-toggle"
-                  onClick={() => toggleCategory(category)}
-                  aria-expanded={!isCollapsed}
-                >
-                  <span className="category-name">{category}</span>
-                  {!sidebarSearch && (
-                    <span className="category-count">({catOps.length})</span>
-                  )}
-                  <span className={`category-chevron${isCollapsed ? ' collapsed' : ''}`}>
-                    ▾
-                  </span>
-                </button>
-
-                {!isCollapsed && catOps.map((op) => (
-                  <div
-                    key={op.name}
-                    className={`operation-option${selectedOperation?.name === op.name ? ' active' : ''}`}
-                    onClick={() => {
-                      setSelectedOperation(op);
-                      setParameters({});
-                    }}
-                  >
-                    <label>{getOperationDisplay(op.name)}</label>
-                  </div>
-                ))}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Main Content Area */}
-        <div className="main-content">
-          {/* Pipeline Steps Text Section */}
-          <div className="text-section">
-            <div className="text-header">
-              <div className="step-tabs">
-                {steps.map((_, i) => (
-                  <button
-                    key={i}
-                    className={`step-tab${activeStep === i ? ' active' : ''}`}
-                    onClick={() => setActiveStep(i)}
-                  >
-                    {i === 0 ? '#start' : `#${i}`}
-                  </button>
-                ))}
-              </div>
-
-              <div className="text-header-actions">
-                <button
-                  className={`btn-text-action${clearConfirm ? ' confirm-active' : ''}`}
-                  onClick={handleClear}
-                  disabled={steps.length === 1 && !currentText}
-                  title={clearConfirm ? 'Click again to confirm clear' : 'Clear all text and steps'}
-                >
-                  {clearConfirm ? 'Sure?' : 'Clear'}
-                </button>
-                <button
-                  className="btn-text-action"
-                  onClick={handleCopyToClipboard}
-                  disabled={!currentText}
-                  title="Copy to clipboard"
-                >
-                  Copy
-                </button>
-                <button
-                  className="btn-text-action"
-                  onClick={handleDownload}
-                  disabled={!currentText}
-                  title="Download as .txt"
-                >
-                  ↓ .txt
-                </button>
-                <label className="btn-text-action" title="Upload .txt file">
-                  ↑ Upload
-                  <input
-                    type="file"
-                    accept=".txt,text/plain"
-                    style={{ display: 'none' }}
-                    onChange={handleFileUpload}
-                  />
-                </label>
-              </div>
-            </div>
-
-            {/* Operation Instruction */}
-            {activeStep === 0 && selectedOperation && (
-              <div className="operation-instruction">
-                {getOperationInstruction(selectedOperation.name)}
+            {error && (
+              <div className="error-message" role="alert">
+                {error}
               </div>
             )}
 
-            <div
-              className={`drop-zone${isDragOver ? ' drag-over' : ''}`}
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-            >
-              {isDragOver && (
-                <div className="drop-overlay">
-                  <span>Drop .txt file here</span>
+            <ParametersPanel
+              operation={operation}
+              values={parameters}
+              onChange={setParameters}
+              missing={hasText ? missing : []}
+            />
+
+            <div className="panes">
+              <section className="pane" aria-label="Your text">
+                <div className="text-header">
+                  <div className="step-tabs">
+                    {steps.map((step, i) => (
+                      <button
+                        type="button"
+                        key={i}
+                        className={`step-tab${activeStep === i ? ' active' : ''}`}
+                        title={i === 0 ? 'The text you started with' : `After: ${step.label ?? 'step ' + i}`}
+                        onClick={() => goToStep(i)}
+                      >
+                        {i === 0 ? 'Your text' : `Step ${i}`}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="text-header-actions">
+                    <label className="btn-text-action" title="Open a text file from your computer (.txt, .csv, .log, .json…)">
+                      ↑ Open file
+                      <input type="file" style={{ display: 'none' }} onChange={handleFileUpload} />
+                    </label>
+                    <button
+                      type="button"
+                      className={`btn-text-action${clearConfirm ? ' confirm-active' : ''}`}
+                      onClick={handleClear}
+                      disabled={!canClear}
+                      title={clearConfirm ? 'Click again to remove the text and all steps' : 'Remove the text and start over'}
+                    >
+                      {clearConfirm ? 'Sure?' : 'Clear'}
+                    </button>
+                  </div>
                 </div>
-              )}
-              {previewText !== null && previewText !== currentText && (
-                <div className="preview-badge">PREVIEW</div>
-              )}
-              <textarea
-                className={`unified-text-area${previewText !== null && previewText !== currentText ? ' preview-active' : ''}`}
-                value={previewText !== null ? previewText : currentText}
-                onChange={(e) => {
-                  setPreviewText(null);
-                  handleTextChange(e.target.value);
-                }}
-                onKeyDown={(e) => {
-                  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !loading && selectedOperation && hasText) {
+
+                <div
+                  className={`drop-zone pane-body${isDragOver ? ' drag-over' : ''}`}
+                  onDragOver={(e) => {
                     e.preventDefault();
-                    handleTransform();
-                  }
-                }}
-                placeholder={activeStep === 0 ? 'Paste or type your text here...' : ''}
+                    setIsDragOver(true);
+                  }}
+                  onDragLeave={() => setIsDragOver(false)}
+                  onDrop={handleDrop}
+                >
+                  {isDragOver && (
+                    <div className="drop-overlay">
+                      <span>Drop your file here</span>
+                    </div>
+                  )}
+                  <textarea
+                    key={`${activeStep}:${inputVersion}:${isLargeInput}`}
+                    ref={inputRef}
+                    className="unified-text-area"
+                    defaultValue={isLargeInput ? currentText.slice(0, INPUT_PREVIEW_CHARS) : currentText}
+                    readOnly={isLargeInput}
+                    onChange={handleInputChange}
+                    onPaste={handlePaste}
+                    onBlur={flushInput}
+                    spellCheck={false}
+                    aria-label="Your text"
+                    placeholder="Paste your text here, or drop a file (.txt, .csv, .log…)"
+                  />
+                </div>
+
+                <div className="text-stats-footer">
+                  {formatCount(inputStats.lines)} lines · {formatCount(inputStats.words)} words ·{' '}
+                  {formatCount(inputStats.characters)} characters
+                  {isLargeInput && (
+                    <span className="pane-note">
+                      {' '}
+                      Large text: showing only the beginning, but all of it is processed. Use Clear to start over.
+                    </span>
+                  )}
+                </div>
+              </section>
+
+              <ResultPane
+                result={result}
+                hasInput={hasText}
+                missing={missing}
+                inputStats={inputStats}
+                onCopy={handleCopy}
+                onDownload={handleDownload}
+                onContinue={handleContinue}
               />
             </div>
 
-            <div className="text-stats-footer">
-              {currentStats.lines} lines · {currentStats.words} words · {currentStats.chars} characters
-            </div>
-          </div>
-
-          {/* Parameters and Controls */}
-          <div className={`controls-wrapper ${hasText ? 'has-text' : ''}`}>
-            {/* Parameters Panel - Shows if operation has parameters */}
-            {selectedOperation && selectedOperation.parameters && selectedOperation.parameters.length > 0 && (
-              <div
-                className="parameters-panel"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !loading && selectedOperation && hasText) {
-                    handleTransform();
-                  }
-                }}
-              >
-                <div className="parameters-grid">
-                  {selectedOperation.parameters.map((param) => (
-                    <div key={param.name} className="param-group">
-                      <h4>{param.name.replace(/_/g, ' ')}</h4>
-
-                      {param.type === 'boolean' && (
-                        <label className="checkbox-label">
-                          <input
-                            type="checkbox"
-                            checked={parameters[param.name] ?? param.default ?? false}
-                            onChange={(e) => setParameters({
-                              ...parameters,
-                              [param.name]: e.target.checked
-                            })}
-                          />
-                          <span>{param.description || param.name}</span>
-                        </label>
-                      )}
-
-                      {param.type === 'string' && (
-                        <div className="param-field">
-                          <label>{param.description}</label>
-                          <input
-                            type="text"
-                            value={parameters[param.name] ?? param.default ?? ''}
-                            onChange={(e) => setParameters({
-                              ...parameters,
-                              [param.name]: e.target.value
-                            })}
-                            placeholder={param.default}
-                          />
-                          {param.hint && <span className="param-hint">{param.hint}</span>}
-                        </div>
-                      )}
-
-                      {param.type === 'choice' && (
-                        <div className="param-field">
-                          <label>{param.description}</label>
-                          <select
-                            value={parameters[param.name] ?? param.default ?? ''}
-                            onChange={(e) => setParameters({
-                              ...parameters,
-                              [param.name]: e.target.value
-                            })}
-                          >
-                            {param.choices?.map(choice => (
-                              <option key={choice} value={choice}>
-                                {choice}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Transform Action */}
             <div className="transform-action">
               <button
-                onClick={handleTransform}
+                type="button"
+                onClick={handleCopy}
                 className="btn-transform"
-                disabled={loading || !selectedOperation || !hasText}
+                disabled={result.status !== 'done' || !result.output}
               >
-                <span>{loading ? 'Transforming...' : 'Transform'}</span>
+                <span>Copy result</span>
               </button>
 
-              {isAuthenticated && steps.length >= 2 && (
-                <button
-                  onClick={handleSaveToHistory}
-                  className="btn-secondary btn-save-history"
-                >
+              {isAuthenticated && result.status === 'done' && (
+                <button type="button" onClick={handleSaveToHistory} className="btn-secondary btn-save-history">
                   Save to History
                 </button>
               )}
             </div>
-
           </div>
         </div>
-
-        {/* Empty State Prompt */}
-        {!hasText && (
-          <div className="empty-state-prompt">
-            <div className="arrow">↑</div>
-            <p>Enter your text to begin</p>
-          </div>
-        )}
       </div>
-    </div>
       <div className="toast" role="status" aria-live="polite">
         {toast ?? ''}
       </div>

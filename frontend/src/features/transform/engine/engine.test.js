@@ -1,0 +1,199 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { OPERATIONS, groupOperations, missingRequired, runExample, runOperation } from './registry.js';
+import { countStats, decodeEscapes, joinLines, splitLines } from './textUtils.js';
+import { sortLines } from './ops/lines.js';
+import { parseColumnSpec, parseRow } from './ops/data.js';
+
+const run = runOperation;
+
+test('every operation is well formed and its example runs', () => {
+  const names = new Set();
+  for (const op of OPERATIONS) {
+    assert.ok(op.name && op.label && op.category && op.description, `metadata: ${op.name}`);
+    assert.ok(!names.has(op.name), `duplicate name: ${op.name}`);
+    names.add(op.name);
+    const { input, output } = runExample(op);
+    assert.equal(typeof output, 'string', `example output: ${op.name}`);
+    assert.notEqual(output, input, `example should change the text: ${op.name}`);
+  }
+});
+
+test('every operation survives empty text and a large input', () => {
+  const big = 'Zażółć gęślą jaźń 12345;lorem;ipsum 👍\r\n'.repeat(20000);
+  const filled = { find: 'a', keywords: 'a', search_text: 'a' };
+  for (const op of OPERATIONS) {
+    if (op.name === 'base64_decode' || op.name === 'format_json') continue;
+    assert.equal(typeof run(op.name, '', filled), 'string', `empty: ${op.name}`);
+    assert.equal(typeof run(op.name, big, filled), 'string', `big: ${op.name}`);
+  }
+});
+
+test('splitLines keeps the line-ending style and trailing newline', () => {
+  const parsed = splitLines('a\r\nb\r\n');
+  assert.deepEqual(parsed.lines, ['a', 'b']);
+  assert.equal(joinLines(parsed.lines, parsed), 'a\r\nb\r\n');
+  assert.deepEqual(splitLines('').lines, []);
+  assert.deepEqual(splitLines('a\n\nb').lines, ['a', '', 'b']);
+});
+
+test('line operations keep CRLF and the final newline', () => {
+  assert.equal(run('reverse_lines', 'a\r\nb\r\nc\r\n'), 'c\r\nb\r\na\r\n');
+  assert.equal(run('remove_duplicates', 'a\r\na\n'), 'a\r\n');
+  assert.equal(run('remove_empty_lines', 'a\n\n \nb'), 'a\nb');
+  assert.equal(run('remove_empty_lines', 'a\n \nb', { remove_whitespace_only: false }), 'a\n \nb');
+});
+
+test('reverse twice gives the original text back', () => {
+  const text = 'one\ntwo\nthree';
+  assert.equal(run('reverse_lines', run('reverse_lines', text)), text);
+});
+
+test('sort understands Polish letters and numbers', () => {
+  const lines = ['zebra', 'ąka', 'Ćma', 'ala', 'Łódź', 'lody', 'plik10', 'plik2'];
+  assert.deepEqual(sortLines(lines, {}, 'pl'), ['ala', 'ąka', 'Ćma', 'lody', 'Łódź', 'plik2', 'plik10', 'zebra']);
+  assert.deepEqual(sortLines(['b', 'a', 'c'], { reverse: true }, 'pl'), ['c', 'b', 'a']);
+  assert.deepEqual(sortLines(['10', '9'], { numeric: false }, 'pl'), ['10', '9']);
+  assert.equal(run('sort_lines', 'b\na\n'), 'a\nb\n');
+});
+
+test('remove duplicates options', () => {
+  assert.equal(run('remove_duplicates', 'Apple\napple\n apple'), 'Apple\napple\n apple');
+  assert.equal(run('remove_duplicates', 'Apple\napple', { case_insensitive: true }), 'Apple');
+  assert.equal(run('remove_duplicates', 'a\n a ', { trim_before_compare: true }), 'a');
+  assert.equal(run('remove_duplicates', 'e\u0301\n\u00e9'), 'e\u0301', 'NFC and NFD forms are the same line');
+  assert.equal(run('remove_duplicates', 'b\na\nb', { keep_order: false }), 'a\nb');
+});
+
+test('count repeats lists the most frequent first', () => {
+  assert.equal(run('count_duplicates', 'a\nb\na\n\na'), '3\ta\n1\tb');
+  assert.equal(run('count_duplicates', 'a\nb\na', { only_repeated: true }), '2\ta');
+});
+
+test('shuffle is repeatable with a seed and keeps every line', () => {
+  const text = 'a\nb\nc\nd\ne\nf';
+  const once = run('shuffle_lines', text, { seed: 'x' });
+  assert.equal(once, run('shuffle_lines', text, { seed: 'x' }));
+  assert.deepEqual(once.split('\n').sort(), text.split('\n'));
+});
+
+test('join, split and number lines', () => {
+  assert.equal(run('join_lines', 'a\nb\nc'), 'a, b, c');
+  assert.equal(run('join_lines', 'a\nb', { delimiter: '\\t' }), 'a\tb');
+  assert.equal(run('split_into_lines', 'a, b,c'), 'a\nb\nc');
+  assert.equal(run('split_into_lines', 'a\tb', { delimiter: '\\t' }), 'a\nb');
+  assert.throws(() => run('split_into_lines', 'a', { delimiter: '' }), /separator/);
+  assert.equal(run('number_lines', 'a\n\nb'), '1. a\n\n2. b');
+  assert.throws(() => run('number_lines', 'a', { start: 'x' }), /whole number/);
+});
+
+test('find & replace treats the replacement literally', () => {
+  assert.equal(run('find_replace', 'Ala ala', { find: 'ala', replace: 'C:\\\\dir', case_sensitive: false }), 'C:\\dir C:\\dir');
+  assert.equal(run('find_replace', 'a.b', { find: '.', replace: '$&$1' }), 'a$&$1b');
+  assert.equal(run('find_replace', 'a,b', { find: ',', replace: '\\n' }), 'a\nb');
+  assert.equal(run('find_replace', 'cat concat', { find: 'cat', replace: 'dog', whole_word: true }), 'dog concat');
+  assert.equal(run('find_replace', 'żółw Żółw', { find: 'żółw', replace: 'x', case_sensitive: false }), 'x x');
+});
+
+test('find & replace regex mode and errors', () => {
+  assert.equal(run('find_replace', 'a1 b22', { find: '(\\d+)', replace: '<$1>', use_regex: true }), 'a<1> b<22>');
+  assert.throws(() => run('find_replace', 'a', { find: '(', use_regex: true }), /not valid/);
+  assert.throws(() => run('find_replace', 'a', {}), /Please fill in/);
+  assert.equal(missingRequired(OPERATIONS.find((op) => op.name === 'find_replace'), {}).length, 1);
+});
+
+test('filters', () => {
+  assert.equal(run('filter_lines', 'red apple\ngreen pear\nRed cherry', { keywords: 'red, pear' }), 'red apple\ngreen pear\nRed cherry');
+  assert.equal(run('filter_lines', 'red apple\nred cherry', { keywords: 'red,apple', match_all: true }), 'red apple');
+  assert.equal(run('filter_contains', 'Ala\nola', { search_text: 'ALA' }), 'Ala');
+  assert.equal(run('filter_contains', 'Ala\nola', { search_text: 'ola', invert: true, case_sensitive: true }), 'Ala');
+});
+
+test('parameters of the wrong type fall back to defaults instead of crashing', () => {
+  assert.equal(run('filter_contains', 'Ala\nola', { search_text: 'ALA', case_sensitive: 'false' }), 'Ala');
+  assert.equal(run('join_lines', 'a\nb', { delimiter: 5 }), 'a5b');
+  assert.equal(run('trim_lines', ' a ', { trim_type: 'sideways' }), 'a');
+});
+
+test('trim, prefix/suffix, clean up, remove accents', () => {
+  assert.equal(run('trim_lines', '  a  \n\tb', { trim_type: 'left' }), 'a  \nb');
+  assert.equal(run('add_prefix_suffix', 'a\n\nb', { prefix: '- ' }), '- a\n\n- b');
+  assert.equal(run('add_prefix_suffix', 'a\n\nb', { prefix: '- ', skip_empty: false }), '- a\n- \n- b');
+  assert.equal(run('clean_whitespace', 'Hello   world\u00A0!  \n\n\n  Second\u200B\tline  '), 'Hello world !\n\nSecond line');
+  assert.equal(run('clean_whitespace', '“a” ‘b’', { straighten_quotes: true }), '"a" \'b\'');
+  assert.equal(run('remove_diacritics', 'Zażółć gęślą jaźń ŁÓDŹ straße'), 'Zazolc gesla jazn LODZ strasse');
+});
+
+test('extract e-mails, links and numbers', () => {
+  const text = 'Mail anna@example.com, JAN@firma.com.pl or anna@example.com. See https://example.com/a?b=1, www.test.pl.';
+  assert.equal(run('extract_matches', text), 'anna@example.com\nJAN@firma.com.pl');
+  assert.equal(run('extract_matches', text, { unique: false }).split('\n').length, 3);
+  assert.equal(run('extract_matches', text, { what: 'Links (URLs)' }), 'https://example.com/a?b=1\nwww.test.pl');
+  assert.equal(run('extract_matches', 'a 12 b -3,5', { what: 'Numbers' }), '12\n-3,5');
+  assert.equal(run('extract_matches', 'nothing here'), '');
+});
+
+test('letter case works for non-English letters', () => {
+  assert.equal(run('uppercase', 'zażółć'), 'ZAŻÓŁĆ');
+  assert.equal(run('title_case', "żółw i NASA, don't don’t e-mail"), "Żółw I Nasa, Don't Don’t E-Mail");
+  assert.equal(run('title_case', 'nasa USA', { lowercase_rest: false }), 'Nasa USA');
+  assert.equal(run('sentence_case', 'ALA MA KOTA. żaba też! "ósmy" raz? (tak.)'), 'Ala ma kota. Żaba też! "Ósmy" raz? (Tak.)');
+  assert.equal(run('sentence_case', 'first\n\nsecond'), 'First\n\nSecond');
+  assert.equal(run('sentence_case', 'i saw NASA. ok', { lowercase_rest: false }), 'I saw NASA. Ok');
+});
+
+test('base64 round trip with unicode and helpful errors', () => {
+  const text = 'zażółć 👍\nline 2';
+  assert.equal(run('base64_encode', 'Hello, World!'), 'SGVsbG8sIFdvcmxkIQ==');
+  assert.equal(run('base64_decode', run('base64_encode', text)), text);
+  assert.equal(run('base64_decode', run('base64_encode', text, { url_safe: true })), text);
+  assert.equal(run('base64_decode', '8J-YgA'), '😀');
+  assert.equal(run('base64_decode', 'SGVs\nbG8='), 'Hello');
+  assert.throws(() => run('base64_decode', 'hello world!'), /does not look like Base64/);
+  assert.throws(() => run('base64_decode', '/9j/4AAQ'), /binary data/);
+  assert.throws(() => run('base64_decode', 'SGVsb'), /incomplete/);
+});
+
+test('url encode and decode', () => {
+  assert.equal(run('url_encode', 'a b&c/d'), 'a%20b%26c%2Fd');
+  assert.equal(run('url_encode', 'a b/c', { safe_chars: '/' }), 'a%20b/c');
+  assert.equal(run('url_encode', 'a b\nżółć'), 'a%20b\n%C5%BC%C3%B3%C5%82%C4%87');
+  assert.equal(run('url_encode', 'a\nb', { each_line: false }), 'a%0Ab');
+  assert.equal(run('url_decode', 'a+b%20c%FF%ZZ%C5%BC'), 'a+b c%FF%ZZż');
+  assert.equal(run('url_decode', 'a+b', { plus_as_space: true }), 'a b');
+});
+
+test('columns and lists', () => {
+  assert.deepEqual(parseRow('a,"b,c","d ""e"""', ','), ['a', 'b,c', 'd "e"']);
+  assert.deepEqual(parseColumnSpec('1, 3-4'), [0, 2, 3]);
+  assert.throws(() => parseColumnSpec('x'), /column number/);
+  assert.equal(run('extract_column', 'a;b;c\n1;2;3', { columns: '2' }), 'b\n2');
+  assert.equal(run('extract_column', 'a,b,c\n1,2,3\n', { columns: '3,1' }), 'c,a\n3,1\n');
+  assert.equal(run('extract_column', 'a\tb\n1', { columns: '2' }), 'b\n');
+  assert.throws(() => run('extract_column', 'abc', { columns: '1' }), /separated/);
+  assert.equal(run('wrap_list', "a\n\nit's\n b "), "'a', 'it''s', 'b'");
+  assert.equal(run('wrap_list', 'a\nb', { format: 'JSON: ["a", "b", "c"]' }), '["a","b"]');
+  assert.equal(run('align_columns', 'name,city\nAnna,Kraków'), 'name  city\nAnna  Kraków');
+});
+
+test('json formatting', () => {
+  assert.equal(run('format_json', '{"a":[1,2]}'), '{\n  "a": [\n    1,\n    2\n  ]\n}');
+  assert.equal(run('format_json', '{ "a" : 1 }', { mode: 'Compact (one line)' }), '{"a":1}');
+  assert.throws(() => run('format_json', '{a:1}'), /not valid JSON/);
+});
+
+test('search finds operations by plain-language keywords', () => {
+  const names = (query) => groupOperations(query).flatMap((group) => group.operations.map((op) => op.name));
+  assert.ok(names('polskie znaki').includes('remove_diacritics'));
+  assert.ok(names('excel').includes('extract_column'));
+  assert.ok(names('unique').includes('remove_duplicates'));
+  assert.deepEqual(names('zzzz-nothing'), []);
+  assert.equal(names('').length, OPERATIONS.length);
+});
+
+test('stats count characters as people see them (roughly) and helpers work', () => {
+  assert.deepEqual(countStats(''), { lines: 0, words: 0, characters: 0 });
+  assert.deepEqual(countStats('a b\nc 👍\n'), { lines: 2, words: 4, characters: 8 });
+  assert.equal(decodeEscapes('a\\tb\\\\n'), 'a\tb\\n');
+});
