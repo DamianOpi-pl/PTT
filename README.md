@@ -10,7 +10,7 @@ A full-stack web application for text processing and transformation, built with 
 
 ## ✨ Features
 
-### 35 text tools that run in your browser
+### 37 text tools that run in your browser
 
 Text is processed on the user's own computer (in a Web Worker), so it is never
 uploaded and files of hundreds of thousands of lines stay responsive.
@@ -24,7 +24,8 @@ fix line endings
 by keywords or content, extract e-mails / links / numbers / IP addresses, clean up
 whitespace, trim, add prefix / suffix, remove accents
 
-**Data** — pick columns, sort by column, unique by column, change separator
+**Data** — pick columns, sort by column, unique by column, count by column, add up a column
+(sum / average / smallest / largest), change separator
 (`;` ↔ `,` ↔ tab), turn a list into a quoted list (for SQL `IN (...)`), align a table,
 format JSON
 
@@ -38,7 +39,8 @@ format JSON
 - **Try an example** — every tool can fill in a sample so you see what it does
 - **Steps** — "Use as input →" (`Ctrl/Cmd+Enter`) chains tools; go back to any step
 - **Shareable links** — each tool has its own address (`/?tool=sort_lines`)
-- **Big files** — open or drop any text file (UTF-8, UTF-16 or Windows-1250, up to 150 MB);
+- **Big files** — open or drop any text file up to 150 MB; the encoding is detected (UTF-8, UTF-16,
+  Windows-1250, ISO-8859-2) and can be changed with one click if letters look wrong;
   very large texts are processed in full and shown as a preview
 - **Copy / download** — one-click copy (`Ctrl/Cmd+Shift+C`); downloads keep the original file name and extension
 - **Text statistics** — lines / words / characters, and how many lines a tool added or removed

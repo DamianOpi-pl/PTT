@@ -13,7 +13,7 @@ import ResultPane from './ResultPane';
 import { OPERATIONS, getOperation, missingRequired, resolveParams } from './engine/registry.js';
 import { countStats } from './engine/textUtils.js';
 import { useTransformRunner } from './engine/useTransformRunner.js';
-import { FileReadError, downloadText, formatBytes, formatCount, readTextFile } from './engine/fileIO.js';
+import { ENCODING_CHOICES, FileReadError, downloadText, formatBytes, formatCount, readTextFile } from './engine/fileIO.js';
 import './transform.css';
 
 const LAST_OPERATION_KEY = 'ptt.lastOperation';
@@ -59,7 +59,8 @@ export default function Transform() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [fallbackOperation] = useState(loadLastOperation);
   const operation = getOperation(searchParams.get(TOOL_PARAM)) ?? fallbackOperation;
-  const [sourceName, setSourceName] = useState('');
+  // The opened file: { name, file, encoding }. Kept so it can be re-read in another encoding.
+  const [source, setSource] = useState(null);
   // Options are kept per tool, so switching tools and coming back does not lose them.
   // History's "run again" hands over the saved text and options through the router.
   const { state: handover } = useLocation();
@@ -186,7 +187,7 @@ export default function Transform() {
   const handleTryExample = () => {
     replaceInput(operation.example.input);
     setParameters(operation.example.params ?? {});
-    setSourceName('');
+    setSource(null);
   };
 
   const goToStep = (index) => {
@@ -213,16 +214,16 @@ export default function Transform() {
 
   const handleDownload = () => {
     if (commitPendingInput() || result.status !== 'done' || !result.output) return;
-    downloadText(result.output, resultFileName(sourceName, operation.name));
+    downloadText(result.output, resultFileName(source?.name, operation.name));
   };
 
-  const loadFile = async (file) => {
+  const loadFile = async (file, forcedEncoding) => {
     if (!file) return;
     setError('');
     try {
-      const { text, encoding } = await readTextFile(file);
+      const { text, encoding } = await readTextFile(file, forcedEncoding);
       replaceInput(text);
-      setSourceName(file.name);
+      setSource({ name: file.name, file, encoding });
       showToast(`Loaded ${file.name} (${formatBytes(file.size)}, ${encoding})`);
     } catch (err) {
       setError(err instanceof FileReadError ? err.message : 'The file could not be opened.');
@@ -252,7 +253,7 @@ export default function Transform() {
     setSteps([{ text: '' }]);
     setActiveStep(0);
     setInputVersion((version) => version + 1);
-    setSourceName('');
+    setSource(null);
     setError('');
   };
 
@@ -399,6 +400,18 @@ export default function Transform() {
                   >
                     {wrapLines ? 'Long lines: wrapped' : 'Long lines: not wrapped'}
                   </button>
+                  {source && activeStep === 0 && (
+                    <label className="encoding-picker" title="If letters such as ą, é or ü look wrong, try another encoding">
+                      {' · '}Letters look wrong? Read file as{' '}
+                      <select value={source.encoding} onChange={(e) => loadFile(source.file, e.target.value)}>
+                        {ENCODING_CHOICES.map((choice) => (
+                          <option key={choice} value={choice}>
+                            {choice}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                   {isLargeInput && (
                     <span className="pane-note">
                       {' '}

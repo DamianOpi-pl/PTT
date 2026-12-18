@@ -317,3 +317,33 @@ test('file decoding picks a sensible encoding', async () => {
   assert.equal(large.encoding, 'UTF-8');
   assert.ok(large.text.startsWith('zażółć zażółć') && large.text.endsWith('\uFFFD end'));
 });
+
+test('count by column groups rows and puts the most frequent first', () => {
+  const csv = 'city;name\nKraków;Anna\nGdańsk;Jan\nkraków;Ola\n\nKraków;Ewa\n';
+  assert.equal(run('count_by_column', csv, { column: '1' }), 'city;count\nKraków;3\nGdańsk;1\n');
+  assert.equal(
+    run('count_by_column', csv, { column: '1', case_insensitive: false }),
+    'city;count\nKraków;2\nGdańsk;1\nkraków;1\n'
+  );
+  assert.equal(run('count_by_column', 'a,x\nb,y\na,z', { column: '1', has_header: false }), 'a,2\nb,1');
+});
+
+test('column totals understand everyday number formats', () => {
+  const totals = (text, params) => run('column_totals', text, { column: '2', ...params });
+  assert.equal(
+    totals('item;price\nA;1 234,50 zł\nB;10\nC;n/a\nD;-4,5\n'),
+    'Numbers found: 3\nSum: 1240\nAverage: 413.333333\nSmallest: -4.5\nLargest: 1234.5\nSkipped (not a number): 1\n'
+  );
+  assert.equal(totals('a,"1,234.50"\nb,$0.50', { has_header: false }), 'Numbers found: 2\nSum: 1235\nAverage: 617.5\nSmallest: 0.5\nLargest: 1234.5');
+  assert.equal(totals('a;1.234.567\nb;0,1\nc;0,2', { has_header: false }).split('\n')[1], 'Sum: 1234567.3');
+  assert.throws(() => totals('a;b\nx;y'), /no numbers/i);
+});
+
+test('a file can be re-read in an encoding chosen by the user', async () => {
+  const { decodeBytes, ENCODING_CHOICES } = await import('./fileIO.js');
+  const bytes = Uint8Array.from([0x6e, 0x69, 0xf1, 0x6f]); // "niño" in Windows-1252
+  assert.deepEqual(decodeBytes(bytes, 'Windows-1252'), { text: 'niño', encoding: 'Windows-1252' });
+  assert.equal(decodeBytes(bytes).encoding, 'Windows-1250');
+  assert.ok(ENCODING_CHOICES.includes(decodeBytes(bytes).encoding));
+  assert.throws(() => decodeBytes(bytes, 'made-up'), /encoding/i);
+});

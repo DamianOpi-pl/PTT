@@ -338,10 +338,114 @@ const sortByColumn = {
   },
 };
 
+const countByColumn = {
+  name: 'count_by_column',
+  label: 'COUNT BY COLUMN',
+  category: CATEGORY,
+  description:
+    'Counts how many rows there are for each value in a column — for example, orders per city or people per department.',
+  keywords: ['csv', 'excel', 'group', 'pivot', 'how many', 'frequency', 'per', 'summary', 'tally'],
+  parameters: [
+    { name: 'column', type: 'string', default: '1', description: 'Column number to count' },
+    DELIMITER_PARAM,
+    { name: 'case_insensitive', type: 'boolean', default: true, description: 'Treat "Kraków" and "kraków" as the same' },
+    { ...HEADER_PARAM, description: 'The first row is a header' },
+  ],
+  example: { input: 'city,name\nKraków,Anna\nGdańsk,Jan\nKraków,Ola', params: { column: '1' } },
+  run: (text, p) => {
+    const index = parseSingleColumn(p.column);
+    return mapLines(text, (lines) => {
+      if (lines.length === 0) return lines;
+      const delimiter = DELIMITERS[p.delimiter] ?? detectDelimiter(lines);
+      const rows = lines.filter((line) => line.trim() !== '').map((line) => parseRow(line, delimiter));
+      const header = p.has_header ? rows.slice(0, 1) : [];
+      const counts = new Map();
+      for (const cells of rows.slice(header.length)) {
+        const value = (cells[index] ?? '').trim();
+        const key = compareKey(value, { caseInsensitive: p.case_insensitive, trim: true });
+        const entry = counts.get(key);
+        counts.set(key, { value: entry?.value ?? value, count: (entry?.count ?? 0) + 1 });
+      }
+      const sorted = [...counts.values()].sort((a, b) => b.count - a.count);
+      return [
+        ...header.map((cells) => formatRow([cells[index] ?? '', 'count'], delimiter)),
+        ...sorted.map((entry) => formatRow([entry.value, String(entry.count)], delimiter)),
+      ];
+    });
+  },
+};
+
+const NUMBER_CHARS_RE = /[^\d.,-]/g;
+const TOTALS_DECIMALS = 6;
+
+/** "1 234,50 zł", "$1,234.50" or "-4,5" -> a number; null when the cell holds no number. */
+export function parseLooseNumber(cell) {
+  const compact = cell.replace(NUMBER_CHARS_RE, '');
+  if (!/\d/.test(compact)) return null;
+  const lastComma = compact.lastIndexOf(',');
+  const lastDot = compact.lastIndexOf('.');
+  const commas = compact.split(',').length - 1;
+  const dots = compact.split('.').length - 1;
+  // With both marks the last one is the decimal mark; a mark used several times groups thousands.
+  const decimalMark =
+    commas > 0 && dots > 0 ? (lastComma > lastDot ? ',' : '.') : commas === 1 ? ',' : dots === 1 ? '.' : '';
+  const normalized = [...compact]
+    .map((ch) => (ch === decimalMark ? '.' : ch === ',' || ch === '.' ? '' : ch))
+    .join('');
+  const value = Number(normalized);
+  return Number.isFinite(value) ? value : null;
+}
+
+function formatTotal(value) {
+  return String(Number(value.toFixed(TOTALS_DECIMALS)));
+}
+
+const columnTotals = {
+  name: 'column_totals',
+  label: 'ADD UP A COLUMN',
+  category: CATEGORY,
+  description:
+    'Adds up the numbers in one column and also shows the average, the smallest and the largest value.',
+  keywords: ['sum', 'total', 'average', 'mean', 'min', 'max', 'csv', 'excel', 'calculate', 'add numbers'],
+  parameters: [
+    { name: 'column', type: 'string', default: '1', description: 'Column number with the numbers' },
+    DELIMITER_PARAM,
+    { ...HEADER_PARAM, description: 'The first row is a header (skip it)' },
+  ],
+  example: { input: 'item;price\nCoffee;12,50\nTea;8\nCake;1 234,00', params: { column: '2' } },
+  run: (text, p) => {
+    const index = parseSingleColumn(p.column);
+    const { lines, eol, trailingNewline } = splitLines(text);
+    const filled = lines.filter((line) => line.trim() !== '');
+    if (filled.length === 0) return '';
+    const delimiter = DELIMITERS[p.delimiter] ?? detectDelimiter(filled);
+    const cells = filled.slice(p.has_header ? 1 : 0).map((line) => parseRow(line, delimiter)[index] ?? '');
+    const numbers = cells.map(parseLooseNumber).filter((value) => value !== null);
+    if (numbers.length === 0) {
+      throw new OperationError('There are no numbers in this column. Check the column number and the separator.');
+    }
+    const sum = numbers.reduce((total, value) => total + value, 0);
+    const smallest = numbers.reduce((a, b) => Math.min(a, b));
+    const largest = numbers.reduce((a, b) => Math.max(a, b));
+    const skipped = cells.length - numbers.length;
+    const report = [
+      `Numbers found: ${numbers.length}`,
+      `Sum: ${formatTotal(sum)}`,
+      `Average: ${formatTotal(sum / numbers.length)}`,
+      `Smallest: ${formatTotal(smallest)}`,
+      `Largest: ${formatTotal(largest)}`,
+      ...(skipped > 0 ? [`Skipped (not a number): ${skipped}`] : []),
+    ];
+    return joinLines(report, { eol, trailingNewline });
+  },
+};
+
 export const DATA_OPERATIONS = [
   extractColumn,
   sortByColumn,
   dedupeByColumn,
+  countByColumn,
+  columnTotals,
   convertDelimiter,
   wrapList,
   alignColumns,

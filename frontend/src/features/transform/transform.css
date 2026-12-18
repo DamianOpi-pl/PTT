@@ -1212,6 +1212,14 @@ button.operation-option:focus-visible,
   text-decoration: underline;
 }
 
+.encoding-picker select {
+  font: inherit;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
 .btn-example {
   border-color: var(--accent);
   color: var(--accent);

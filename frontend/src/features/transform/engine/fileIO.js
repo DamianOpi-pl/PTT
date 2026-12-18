@@ -4,6 +4,8 @@
 export const MAX_FILE_BYTES = 150 * 1024 * 1024;
 const FALLBACK_ENCODING = 'windows-1250';
 const BINARY_SAMPLE_BYTES = 8000;
+/** Encodings the user can pick when the letters of an opened file look wrong. */
+export const ENCODING_CHOICES = ['UTF-8', 'Windows-1250', 'ISO-8859-2', 'Windows-1252', 'UTF-16'];
 
 /** Error whose message can be shown to the user as-is. */
 export class FileReadError extends Error {
@@ -44,7 +46,13 @@ function looksBinary(bytes) {
  * Turn file bytes into text. Tries UTF-8 first and falls back to Windows-1250,
  * which is how older Polish/Central European files are usually saved.
  */
-export function decodeBytes(bytes) {
+export function decodeBytes(bytes, forcedEncoding) {
+  if (forcedEncoding) {
+    if (!ENCODING_CHOICES.includes(forcedEncoding)) {
+      throw new FileReadError(`Unknown encoding: ${forcedEncoding}`);
+    }
+    return { text: new TextDecoder(forcedEncoding.toLowerCase()).decode(bytes), encoding: forcedEncoding };
+  }
   const utf16 = utf16Encoding(bytes);
   if (utf16) {
     return { text: new TextDecoder(utf16).decode(bytes), encoding: 'UTF-16' };
@@ -82,7 +90,7 @@ function decodeLegacy(bytes) {
     : { text: new TextDecoder(FALLBACK_ENCODING).decode(bytes), encoding: 'Windows-1250' };
 }
 
-export async function readTextFile(file) {
+export async function readTextFile(file, forcedEncoding) {
   if (file.size > MAX_FILE_BYTES) {
     throw new FileReadError(
       `This file is too large (${formatBytes(file.size)}). The limit is ${formatBytes(MAX_FILE_BYTES)}.`
@@ -94,7 +102,7 @@ export async function readTextFile(file) {
   } catch {
     throw new FileReadError('The file could not be read. Please try again.');
   }
-  return decodeBytes(new Uint8Array(buffer));
+  return decodeBytes(new Uint8Array(buffer), forcedEncoding);
 }
 
 const REVOKE_DELAY_MS = 30_000;
