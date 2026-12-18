@@ -415,3 +415,17 @@ test('table tools respect blank lines', () => {
   assert.equal(run('dedupe_by_column', '\nn,e\na,X\nb,x', { column: '2' }), '\nn,e\na,X');
   assert.equal(run('sort_by_column', '\nn,e\nb,2\n\na,1', { column: '1' }), '\nn,e\na,1\nb,2');
 });
+
+test('tools can be found with Polish words, with or without accents', async () => {
+  const { KEYWORDS_PL } = await import('./keywordsPl.js');
+  const names = new Set(OPERATIONS.map((op) => op.name));
+  for (const name of Object.keys(KEYWORDS_PL)) assert.ok(names.has(name), `unknown tool: ${name}`);
+  for (const name of names) assert.ok(KEYWORDS_PL[name]?.length > 0, `no Polish words for: ${name}`);
+  const found = (query) => groupOperations(query).flatMap((group) => group.operations.map((op) => op.name));
+  assert.ok(found('usuń duplikaty').includes('remove_duplicates'));
+  assert.ok(found('usun puste').includes('remove_empty_lines'));
+  assert.deepEqual(found('ZSUMUJ kolumne'), ['column_totals']);
+  assert.ok(found('średnik').includes('convert_delimiter'));
+  assert.ok(found('Semicolon').includes('convert_delimiter'));
+  assert.deepEqual(found('xyzzy'), []);
+});

@@ -3,6 +3,7 @@
  * The sidebar, the parameter form, the help page and the runner all read from here.
  */
 import { OperationError } from './textUtils.js';
+import { KEYWORDS_PL } from './keywordsPl.js';
 import { LINE_OPERATIONS } from './ops/lines.js';
 import { TEXT_OPERATIONS } from './ops/text.js';
 import { FORMAT_OPERATIONS } from './ops/format.js';
@@ -19,6 +20,7 @@ export const OPERATIONS = [
   ...ENCODING_OPERATIONS,
 ];
 
+const ACCENTS_RE = /[\u0300-\u036f]/g;
 const BY_NAME = new Map(OPERATIONS.map((op) => [op.name, op]));
 
 export function getOperation(name) {
@@ -63,16 +65,26 @@ export function runOperation(name, text, rawParams = {}) {
   return operation.run(text, resolveParams(operation, rawParams));
 }
 
+/** Lower case and without accents, so "usun" finds "usuń" and "ZSUMUJ" finds "zsumuj". */
+function searchForm(text) {
+  return text.toLowerCase().normalize('NFD').replace(ACCENTS_RE, '').replaceAll('ł', 'l');
+}
+
+const SEARCH_TEXT = new Map(
+  OPERATIONS.map((op) => [
+    op.name,
+    searchForm([op.label, op.description, ...(op.keywords ?? []), ...(KEYWORDS_PL[op.name] ?? [])].join(' ')),
+  ])
+);
+
 function matchesQuery(operation, query) {
-  const haystack = [operation.label, operation.description, ...(operation.keywords ?? [])]
-    .join(' ')
-    .toLowerCase();
+  const haystack = SEARCH_TEXT.get(operation.name);
   return query.split(/\s+/).every((word) => haystack.includes(word));
 }
 
 /** Operations grouped by category, optionally filtered by a plain-language search. */
 export function groupOperations(search = '') {
-  const query = search.trim().toLowerCase();
+  const query = searchForm(search.trim());
   const visible = query ? OPERATIONS.filter((op) => matchesQuery(op, query)) : OPERATIONS;
   return CATEGORY_ORDER.map((category) => ({
     category,
