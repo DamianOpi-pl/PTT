@@ -3,49 +3,45 @@
 A full-stack web application for text processing and transformation, built with **Django REST Framework** and **React + Vite**.
 
 ![Django](https://img.shields.io/badge/Django-5.0-green)
-![React](https://img.shields.io/badge/React-18-blue)
+![React](https://img.shields.io/badge/React-19-blue)
 ![DRF](https://img.shields.io/badge/DRF-3.14-red)
 
 ---
 
 ## ✨ Features
 
-### 21 Text Transformation Operations
+### 35 text tools that run in your browser
 
-**Lines**
-- Remove duplicates — with keep-order, case-insensitive, and trim-before-compare options
-- Remove empty lines
-- Sort lines — A→Z or Z→A, case-sensitive or not
-- Normalize newlines — unify LF / CRLF
-- Reverse order
-- Shuffle lines — optional seed for reproducible shuffle
-- Join lines — collapse into one line with a configurable delimiter
-- Split into lines — expand a delimited string into one item per line
+Text is processed on the user's own computer (in a Web Worker), so it is never
+uploaded and files of hundreds of thousands of lines stay responsive.
 
-**Text**
-- Find & replace — plain text with case sensitivity; supports `\n`, `\t`, `\r`, `\\` escape sequences
-- Filter lines by keywords — AND/OR logic
-- Filter lines by content — contains / not-contains with case sensitivity
-- Trim lines — strip leading and trailing whitespace from each line
-- Add prefix / suffix — prepend or append text to every line
+**Lines** — remove empty lines, remove duplicates, count repeats, compare two lists,
+sort (natural order, locale-aware: `ą` sorts next to `a`, `item 2` before `item 10`),
+reverse, shuffle, add line numbers, keep / remove first or last lines, join, split,
+fix line endings
 
-**Format**
-- Uppercase / Lowercase
-- Title Case
-- Sentence Case
+**Text** — find & replace (plain text, whole word, or regular expression), filter rows
+by keywords or content, extract e-mails / links / numbers / IP addresses, clean up
+whitespace, trim, add prefix / suffix, remove accents
 
-**Encoding**
-- Base64 encode / decode — with optional URL-safe mode
-- URL encode / decode — configurable safe characters
+**Data** — pick columns, sort by column, unique by column, change separator
+(`;` ↔ `,` ↔ tab), turn a list into a quoted list (for SQL `IN (...)`), align a table,
+format JSON
+
+**Format** — uppercase, lowercase, title case, sentence case (Unicode-aware)
+
+**Encoding** — Base64 encode / decode, URL encode / decode
 
 ### UX Features
-- **Pipeline view** — chain transformations into numbered steps; navigate, revisit, or branch from any step
-- **Live preview** — 8 simple operations preview instantly in the browser as you type (300 ms debounce, no API call)
-- **Keyboard shortcut** — `Ctrl+Enter` / `Cmd+Enter` to trigger Transform
-- **Drag-and-drop upload** — drop a `.txt` file onto the text area; click-to-upload button also available
-- **Toast notifications** — non-blocking feedback for copy, save, and file errors
-- **Clear button** — two-click confirmation wipes text and resets the pipeline
-- **Text statistics** — live line / word / character count in the footer
+- **Live result** — input on the left, result on the right; it updates as you type, no button to press
+- **Plain-language search** — "What do you want to do?" finds tools by everyday words
+- **Try an example** — every tool can fill in a sample so you see what it does
+- **Steps** — "Use as input →" (`Ctrl/Cmd+Enter`) chains tools; go back to any step
+- **Shareable links** — each tool has its own address (`/?tool=sort_lines`)
+- **Big files** — open or drop any text file (UTF-8, UTF-16 or Windows-1250, up to 150 MB);
+  very large texts are processed in full and shown as a preview
+- **Copy / download** — one-click copy (`Ctrl/Cmd+Shift+C`); downloads keep the original file name and extension
+- **Text statistics** — lines / words / characters, and how many lines a tool added or removed
 
 ### User Features
 - **Authentication** — JWT-based registration and login (transform page is public)
@@ -103,11 +99,11 @@ Vite proxies `/api` requests to `:8000` in development.
 
 The transform page is **public** — no account needed to use operations.
 
-1. Select an operation from the sidebar
-2. Paste or type text in the editor (or drop a `.txt` file)
-3. Configure parameters if needed, then click **Transform** (or `Ctrl+Enter`)
-4. A new step tab appears with the result — chain another operation on top
-5. Copy, download, or save to history
+1. Pick a tool from the sidebar (or search for what you want to do)
+2. Paste text, or open / drop a file
+3. The result appears on the right — adjust the options if needed
+4. Copy or download it, or press **Use as input →** to run another tool on the result
+5. Logged-in users can save a result to history
 
 ---
 
@@ -126,33 +122,9 @@ history/        Per-user transformation history (CRUD)
 config/         Django settings, root URLs, wsgi/asgi
 ```
 
-**Adding an operation — 3 steps:**
-
-```python
-# 1. Create backend/apps/transformer/operations/my_op.py
-from ..base import BaseOperation
-from ..registry import registry
-
-@registry.register
-class MyOperation(BaseOperation):
-    name = "my_op"
-    description = "What it does"
-
-    def execute(self, text: str) -> str:
-        return text  # your logic here
-```
-
-```python
-# 2. Import in operations/__init__.py
-from .my_op import MyOperation
-```
-
-```js
-// 3. Add to frontend/src/features/transform/operationCategories.js
-Lines: [..., 'my_op'],
-```
-
-Restart — operation auto-registers.
+The backend API still offers its 21 operations for scripts and other clients
+(throttled, 60 requests per minute by default). The web page does not call it:
+its tools live in the frontend engine described below.
 
 ---
 
@@ -160,12 +132,19 @@ Restart — operation auto-registers.
 
 ```
 features/
-  transform/      Main page — pipeline, editor, sidebar
-    Transform.jsx          Orchestration component
-    OperationSelector.jsx  Sidebar category + search
-    ParametersForm.jsx     Dynamic parameter inputs
-    Statistics.jsx         Before/after stats
-    operationCategories.js Category → operation name map
+  transform/      Main page
+    Transform.jsx          Page state: tool, options, steps, input
+    OperationsSidebar.jsx  Tool list + search
+    ParametersPanel.jsx    Options form built from a tool's parameter list
+    ResultPane.jsx         Read-only result, copy / download / continue
+    engine/
+      registry.js          All tools; runOperation(), search, examples
+      ops/*.js             Pure functions: lines, text, data, format, encoding
+      textUtils.js         Line splitting that preserves CRLF and trailing newline
+      transform.worker.js  Runs a tool off the main thread
+      useTransformRunner.js  Debounce, latest-request-wins, timeout, fallback
+      fileIO.js            File decoding and download
+      engine.test.js       Tests (node --test)
     transform.css
   auth/           Login & register
   history/        History list + items
@@ -177,6 +156,11 @@ services/
   authContext.jsx Auth state + token refresh
 App.jsx           Routing, ProtectedRoute / PublicRoute
 ```
+
+**Adding a tool:** add an object to the matching file in `engine/ops/`
+(`name`, `label`, `description`, `keywords`, `parameters`, `example`, `run(text, params)`)
+and list it in that file's exported array. The sidebar, the options form, the help
+page and the generic tests pick it up automatically.
 
 ---
 
@@ -217,8 +201,11 @@ curl -X POST http://localhost:8000/api/transform/transform/ \
 ```bash
 cd backend
 source venv/bin/activate
-python manage.py test apps.transformer.tests -v 2
-# Ran 45 tests in 0.007s OK
+python manage.py test apps.transformer   # API and backend operations
+
+cd frontend
+npm test                                 # browser engine (Node's built-in test runner)
+npm run lint
 ```
 
 ---
@@ -231,6 +218,8 @@ DEBUG=True
 ALLOWED_HOSTS=localhost,127.0.0.1
 DB_ENGINE=sqlite3          # or postgresql
 CORS_ALLOW_ALL=True        # set False in production
+TRANSFORM_THROTTLE_RATE=60/min        # optional: public transform endpoint
+TRANSFORM_MAX_TEXT_LENGTH=10000000    # optional: characters per API request
 ```
 
 Docker uses `backend/.env.docker` automatically.
@@ -242,7 +231,7 @@ Docker uses `backend/.env.docker` automatically.
 | Layer | Technology |
 |---|---|
 | Backend | Django 5.0, Django REST Framework, Simple JWT |
-| Frontend | React 18, Vite, React Router, Axios |
+| Frontend | React 19, Vite, React Router, Axios |
 | Database | SQLite (dev) / PostgreSQL (prod) |
 | Serving | nginx + gunicorn (Docker) |
 | Auth | JWT — 1h access token, 7d refresh with rotation |
@@ -251,13 +240,11 @@ Docker uses `backend/.env.docker` automatically.
 
 ## 🚀 Future Ideas
 
-- [ ] Full regex mode for find & replace (capture groups, lookaheads)
 - [ ] Diff view between pipeline steps
 - [ ] Shareable pipeline link (state encoded in URL hash)
 - [ ] Hash operations — MD5, SHA-256 via `hashlib`
 - [ ] HTML encode / decode
 - [ ] Word / character frequency analysis
-- [ ] Dark mode
 - [ ] Saved pipeline presets
 
 ---
