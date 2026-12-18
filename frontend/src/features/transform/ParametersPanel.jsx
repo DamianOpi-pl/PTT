@@ -53,7 +53,7 @@ export default function ParametersPanel({ operation, values, onChange, missing }
                 <textarea
                   id={fieldId(param)}
                   className="param-textarea"
-                  rows={5}
+                  rows={3}
                   spellCheck={false}
                   value={values[param.name] ?? param.default ?? ''}
                   onChange={(e) => setValue(param.name, e.target.value)}
