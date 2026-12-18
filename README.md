@@ -10,7 +10,7 @@ A full-stack web application for text processing and transformation, built with 
 
 ## ✨ Features
 
-### 39 text tools that run in your browser
+### 40 text tools that run in your browser
 
 Text is processed on the user's own computer (in a Web Worker), so it is never
 uploaded and files of hundreds of thousands of lines stay responsive.
@@ -24,7 +24,7 @@ fix line endings
 by keywords or content, extract e-mails / links / numbers / IP addresses, clean up
 whitespace, trim, add prefix / suffix, remove accents, remove HTML
 
-**Data** — pick columns, sort by column, unique by column, count by column, add up a column
+**Data** — pick columns, filter rows by a column (contains / equals / greater than…), sort by column, unique by column, count by column, add up a column
 (sum / average / smallest / largest), fill a template once per row (mail merge), change separator
 (`;` ↔ `,` ↔ tab), turn a list into a quoted list (for SQL `IN (...)`), align a table,
 format JSON

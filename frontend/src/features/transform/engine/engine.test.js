@@ -22,7 +22,7 @@ test('every operation is well formed and its example runs', () => {
 
 test('every operation survives empty text and a large input', () => {
   const big = 'Zażółć gęślą jaźń;12345;lorem ipsum 👍\r\n'.repeat(20000);
-  const filled = { find: 'a', keywords: 'a', search_text: 'a', other: 'a', template: '{1}', column: '2' };
+  const filled = { find: 'a', keywords: 'a', search_text: 'a', other: 'a', template: '{1}', column: '2', value: 'a' };
   for (const op of OPERATIONS) {
     if (op.name === 'base64_decode' || op.name === 'format_json') continue;
     assert.equal(typeof run(op.name, '', filled), 'string', `empty: ${op.name}`);
@@ -500,4 +500,18 @@ test('fourth review: title lines and numeric headers', async () => {
   );
   assert.equal(run('column_totals', '2023;2024\n5;3\n2;9', { column: '2' }).split('\n')[1], 'Sum: 12');
   assert.equal(run('column_totals', '12,5\n8').split('\n')[1], 'Sum: 20.5');
+});
+
+test('filter by column', () => {
+  const csv = 'name;city;amount\nAnna;Kraków;120,50\nJan;Gdańsk;80\nOla;kraków;\n\nEwa;Nowy Kraków;1 000\n';
+  const filter = (params) => run('filter_by_column', csv, { column: '2', ...params });
+  assert.equal(filter({ value: 'kraków' }), 'name;city;amount\nAnna;Kraków;120,50\nOla;kraków;\nEwa;Nowy Kraków;1 000\n');
+  assert.equal(filter({ condition: 'is exactly', value: 'kraków' }), 'name;city;amount\nAnna;Kraków;120,50\nOla;kraków;\n');
+  assert.equal(filter({ condition: 'does not contain', value: 'kraków' }), 'name;city;amount\nJan;Gdańsk;80\n');
+  assert.equal(filter({ column: '3', condition: 'is greater than', value: '100' }), 'name;city;amount\nAnna;Kraków;120,50\nEwa;Nowy Kraków;1 000\n');
+  assert.equal(filter({ column: '3', condition: 'is less than', value: '100,5' }), 'name;city;amount\nJan;Gdańsk;80\n');
+  assert.equal(filter({ column: '3', condition: 'is empty' }), 'name;city;amount\nOla;kraków;\n');
+  assert.equal(filter({ column: '3', condition: 'is not empty', has_header: false }).split('\n').length, 5);
+  assert.throws(() => filter({ condition: 'is greater than', value: 'abc' }), /number/);
+  assert.throws(() => filter({ value: '' }), /Type the text/);
 });

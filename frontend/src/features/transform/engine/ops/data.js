@@ -451,6 +451,65 @@ const sortByColumn = {
   },
 };
 
+const lower = (text) => text.trim().toLowerCase();
+
+// Each condition: does it need a value, is that value a number, and the test itself.
+const COLUMN_CONDITIONS = {
+  contains: { test: (cell, value) => lower(cell).includes(lower(value)) },
+  'does not contain': { test: (cell, value) => !lower(cell).includes(lower(value)) },
+  'is exactly': { test: (cell, value) => lower(cell) === lower(value) },
+  'is not': { test: (cell, value) => lower(cell) !== lower(value) },
+  'is greater than': { numeric: true, test: (number, limit) => number !== null && number > limit },
+  'is less than': { numeric: true, test: (number, limit) => number !== null && number < limit },
+  'is empty': { noValue: true, test: (cell) => cell.trim() === '' },
+  'is not empty': { noValue: true, test: (cell) => cell.trim() !== '' },
+};
+
+const filterByColumn = {
+  name: 'filter_by_column',
+  label: 'FILTER BY COLUMN',
+  category: CATEGORY,
+  description:
+    'Keeps only the rows where one column matches your condition — for example city is "Kraków", or amount is greater than 100.',
+  keywords: ['csv', 'excel', 'where', 'rows where', 'condition', 'select rows', 'greater than', 'equals', 'empty cells'],
+  parameters: [
+    { name: 'column', type: 'string', default: '1', description: 'Column number to check' },
+    {
+      name: 'condition',
+      type: 'choice',
+      choices: Object.keys(COLUMN_CONDITIONS),
+      default: 'contains',
+      description: 'Keep rows where the column…',
+    },
+    { name: 'value', type: 'string', default: '', description: 'Text or number to compare with' },
+    DELIMITER_PARAM,
+    HEADER_PARAM,
+  ],
+  example: {
+    input: 'name;city;amount\nAnna;Kraków;120\nJan;Gdańsk;80\nOla;Kraków;45',
+    params: { column: '3', condition: 'is greater than', value: '50' },
+  },
+  run: (text, p) => {
+    const index = parseSingleColumn(p.column);
+    const condition = COLUMN_CONDITIONS[p.condition] ?? COLUMN_CONDITIONS.contains;
+    if (!condition.noValue && p.value.trim() === '') {
+      throw new OperationError('Type the text or number to compare with.');
+    }
+    if (!condition.numeric) {
+      return mapTable(text, p, (rows) => rows.filter((row) => condition.test(row.cells[index] ?? '', p.value)));
+    }
+    return mapTable(text, p, (rows) => {
+      const values = rows.map((row) => row.cells[index] ?? '');
+      const decimalMark = detectDecimalMark([p.value, ...values]);
+      const limit = parseLooseNumber(p.value, decimalMark);
+      if (limit === null) {
+        throw new OperationError(`"${p.value}" is not a number. Type a number such as 100 or 12,5.`);
+      }
+      return rows.filter((row, i) => condition.test(parseLooseNumber(values[i], decimalMark), limit));
+    });
+  },
+};
+
 const countByColumn = {
   name: 'count_by_column',
   label: 'COUNT BY COLUMN',
@@ -592,6 +651,7 @@ export const DATA_OPERATIONS = [
   fillTemplate,
   extractColumn,
   sortByColumn,
+  filterByColumn,
   dedupeByColumn,
   countByColumn,
   columnTotals,

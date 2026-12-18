@@ -26,6 +26,7 @@ export const KEYWORDS_PL = {
   strip_html: ['usuń html', 'usuń znaczniki', 'tagi', 'sam tekst', 'strona www'],
   fill_template: ['szablon', 'korespondencja seryjna', 'wygeneruj', 'dla każdego wiersza', 'wstaw wartości'],
   extract_column: ['wybierz kolumny', 'kolumna', 'wytnij kolumnę', 'zmień kolejność kolumn'],
+  filter_by_column: ['filtruj po kolumnie', 'wiersze gdzie', 'warunek', 'większe niż', 'mniejsze niż', 'równe', 'puste komórki', 'wybierz wiersze'],
   sort_by_column: ['sortuj po kolumnie', 'posortuj tabelę', 'sortuj wiersze'],
   dedupe_by_column: ['duplikaty w kolumnie', 'unikalne po kolumnie', 'jeden wiersz na', 'powtórzone wiersze'],
   count_by_column: ['policz po kolumnie', 'grupuj', 'ile w każdej', 'zlicz wartości', 'podsumowanie'],
