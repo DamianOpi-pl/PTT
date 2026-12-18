@@ -44,6 +44,23 @@ export default function ParametersPanel({ operation, values, onChange, missing }
               </div>
             )}
 
+            {param.type === 'text' && (
+              <div className={`param-field${missingNames.has(param.name) ? ' param-missing' : ''}`}>
+                <label htmlFor={fieldId(param)}>
+                  {param.description}
+                  {param.required && <span className="param-required"> (required)</span>}
+                </label>
+                <textarea
+                  id={fieldId(param)}
+                  className="param-textarea"
+                  rows={5}
+                  spellCheck={false}
+                  value={values[param.name] ?? param.default ?? ''}
+                  onChange={(e) => setValue(param.name, e.target.value)}
+                />
+              </div>
+            )}
+
             {param.type === 'choice' && (
               <div className="param-field">
                 <label htmlFor={fieldId(param)}>{param.description}</label>

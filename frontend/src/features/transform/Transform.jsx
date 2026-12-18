@@ -71,6 +71,7 @@ export default function Transform() {
   const [isDragOver, setIsDragOver] = useState(false);
   const [clearConfirm, setClearConfirm] = useState(false);
   const [toast, setToast] = useState(null);
+  const [wrapLines, setWrapLines] = useState(true);
 
   const inputRef = useRef(null);
   const syncTimerRef = useRef(null);
@@ -291,7 +292,7 @@ export default function Transform() {
               missing={hasText ? missing : []}
             />
 
-            <div className="panes">
+            <div className={`panes${wrapLines ? '' : ' no-wrap'}`}>
               <section className="pane" aria-label="Your text">
                 <div className="text-header">
                   <div className="step-tabs">
@@ -367,6 +368,14 @@ export default function Transform() {
                 <div className="text-stats-footer">
                   {formatCount(inputStats.lines)} lines · {formatCount(inputStats.words)} words ·{' '}
                   {formatCount(inputStats.characters)} characters
+                  <button
+                    type="button"
+                    className="wrap-toggle"
+                    onClick={() => setWrapLines((wrap) => !wrap)}
+                    title="Wrapping suits ordinary text; turn it off to keep table rows on one line"
+                  >
+                    {wrapLines ? 'Long lines: wrapped' : 'Long lines: not wrapped'}
+                  </button>
                   {isLargeInput && (
                     <span className="pane-note">
                       {' '}

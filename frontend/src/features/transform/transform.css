@@ -1096,8 +1096,6 @@
 
 .pane-body .unified-text-area {
   min-height: 420px;
-  white-space: pre;
-  overflow: auto;
 }
 
 .result-text-area.is-updating {
@@ -1173,6 +1171,45 @@ button.operation-option:focus-visible,
 .param-missing input[type="text"] {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(95, 141, 125, 0.15);
+}
+
+.param-textarea {
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.param-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.param-missing .param-textarea {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(95, 141, 125, 0.15);
+}
+
+/* Long lines: wrap (good for prose) or scroll sideways (good for tables) */
+.panes.no-wrap .unified-text-area {
+  white-space: pre;
+  overflow: auto;
+}
+
+.wrap-toggle {
+  margin-left: var(--space-3);
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
 }
 
 .btn-example {

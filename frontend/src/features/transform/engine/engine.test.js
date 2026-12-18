@@ -22,7 +22,7 @@ test('every operation is well formed and its example runs', () => {
 
 test('every operation survives empty text and a large input', () => {
   const big = 'Zażółć gęślą jaźń 12345;lorem;ipsum 👍\r\n'.repeat(20000);
-  const filled = { find: 'a', keywords: 'a', search_text: 'a' };
+  const filled = { find: 'a', keywords: 'a', search_text: 'a', other: 'a' };
   for (const op of OPERATIONS) {
     if (op.name === 'base64_decode' || op.name === 'format_json') continue;
     assert.equal(typeof run(op.name, '', filled), 'string', `empty: ${op.name}`);
@@ -207,6 +207,17 @@ test('sort by column keeps the header and understands numbers', () => {
   assert.equal(run('sort_by_column', csv, { column: '2' }), 'name,age\nAnna,9\nJan,10\nŻaneta,100');
   assert.equal(run('sort_by_column', csv, { column: '2', reverse: true }), 'name,age\nŻaneta,100\nJan,10\nAnna,9');
   assert.equal(run('sort_by_column', 'b,1\na,2', { column: '1', has_header: false }), 'a,2\nb,1');
+});
+
+test('compare two lists', () => {
+  const first = 'anna\nJan\nola\nanna\n';
+  const other = 'jan\nEwa\n\nola';
+  assert.equal(run('compare_lists', first, { other }), 'Jan\nola\n');
+  assert.equal(run('compare_lists', first, { other, mode: 'Only in the first list' }), 'anna\n');
+  assert.equal(run('compare_lists', first, { other, mode: 'Only in the second list' }), 'Ewa\n');
+  assert.equal(run('compare_lists', first, { other, mode: 'Everything, without repeats' }), 'anna\nJan\nola\nEwa\n');
+  assert.equal(run('compare_lists', first, { other, case_insensitive: false }), 'ola\n');
+  assert.throws(() => run('compare_lists', first, {}), /Please fill in/);
 });
 
 test('json formatting', () => {

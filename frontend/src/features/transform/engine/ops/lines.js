@@ -346,10 +346,73 @@ const keepLines = {
   },
 };
 
+function keySet(lines, options) {
+  return new Set(lines.map((line) => compareKey(line, options)).filter((key) => key !== ''));
+}
+
+const COMPARE_MODES = {
+  'In both lists': (first, second, options) => {
+    const inSecond = keySet(second, options);
+    return first.filter((line) => inSecond.has(compareKey(line, options)));
+  },
+  'Only in the first list': (first, second, options) => {
+    const inSecond = keySet(second, options);
+    return first.filter((line) => !inSecond.has(compareKey(line, options)));
+  },
+  'Only in the second list': (first, second, options) => {
+    const inFirst = keySet(first, options);
+    return second.filter((line) => !inFirst.has(compareKey(line, options)));
+  },
+  'Everything, without repeats': (first, second) => [...first, ...second],
+};
+
+const compareLists = {
+  name: 'compare_lists',
+  label: 'COMPARE TWO LISTS',
+  category: CATEGORY,
+  description:
+    'Compares your list with a second one: shows what they have in common, what is missing from one of them, or both merged.',
+  keywords: ['difference', 'missing', 'intersection', 'common', 'merge', 'union', 'who is missing', 'diff', 'match'],
+  parameters: [
+    {
+      name: 'other',
+      type: 'text',
+      required: true,
+      description: 'Second list (one item per line)',
+    },
+    {
+      name: 'mode',
+      type: 'choice',
+      choices: Object.keys(COMPARE_MODES),
+      default: 'In both lists',
+      description: 'Show items that are…',
+    },
+    {
+      name: 'case_insensitive',
+      type: 'boolean',
+      default: true,
+      description: 'Treat "Anna" and "anna" as the same item',
+    },
+  ],
+  example: {
+    input: 'anna@example.com\njan@example.com\nola@example.com',
+    params: { other: 'jan@example.com\newa@example.com', mode: 'Only in the first list' },
+  },
+  run: (text, p) => {
+    const options = { caseInsensitive: p.case_insensitive, trim: true };
+    const compare = COMPARE_MODES[p.mode] ?? COMPARE_MODES['In both lists'];
+    const second = splitLines(p.other).lines;
+    return mapLines(text, (first) =>
+      uniqueLines(compare(first, second, options), options).filter((line) => line.trim() !== '')
+    );
+  },
+};
+
 export const LINE_OPERATIONS = [
   removeEmptyLines,
   removeDuplicates,
   countDuplicates,
+  compareLists,
   sortLinesOp,
   reverseLines,
   shuffleLines,
