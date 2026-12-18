@@ -496,15 +496,17 @@ const filterByColumn = {
       throw new OperationError('Type the text or number to compare with.');
     }
     if (!condition.numeric) {
+      // Completely blank lines are not rows, so they are left out whatever the condition.
       return mapTable(text, p, (rows) => rows.filter((row) => condition.test(row.cells[index] ?? '', p.value)));
+    }
+    // The typed value and the column are read separately: "1.5" must work against a column of "2,5".
+    const limit = parseLooseNumber(p.value, detectDecimalMark([p.value]));
+    if (limit === null) {
+      throw new OperationError(`"${p.value}" is not a number. Type a number such as 100 or 12,5.`);
     }
     return mapTable(text, p, (rows) => {
       const values = rows.map((row) => row.cells[index] ?? '');
-      const decimalMark = detectDecimalMark([p.value, ...values]);
-      const limit = parseLooseNumber(p.value, decimalMark);
-      if (limit === null) {
-        throw new OperationError(`"${p.value}" is not a number. Type a number such as 100 or 12,5.`);
-      }
+      const decimalMark = detectDecimalMark(values);
       return rows.filter((row, i) => condition.test(parseLooseNumber(values[i], decimalMark), limit));
     });
   },

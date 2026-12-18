@@ -515,3 +515,13 @@ test('filter by column', () => {
   assert.throws(() => filter({ condition: 'is greater than', value: 'abc' }), /number/);
   assert.throws(() => filter({ value: '' }), /Type the text/);
 });
+
+test('filter by column: the typed value does not change how the column is read', () => {
+  const greater = (rows, value) =>
+    run('filter_by_column', rows.join('\n'), { column: '1', condition: 'is greater than', value, has_header: false, delimiter: 'Semicolon (;)' });
+  assert.equal(greater(['2,5;x', '3,5;x', '0,5;x'], '1.5'), '2,5;x\n3,5;x');
+  assert.equal(greater(['1.234,50;x', '0,5;x'], '1.5'), '1.234,50;x');
+  assert.equal(greater(['2.5;x', '0.5;x'], '1,5'), '2.5;x');
+  assert.equal(run('filter_by_column', 'a\n\nb', { condition: 'is empty', has_header: false }), '');
+  assert.equal(run('filter_by_column', 'a;1\n\nb;', { column: '2', condition: 'is empty', has_header: false }), 'b;');
+});
