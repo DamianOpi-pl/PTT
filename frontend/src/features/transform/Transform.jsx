@@ -101,6 +101,8 @@ export default function Transform() {
   );
   const result = useTransformRunner(request);
   const inputStats = useMemo(() => countStats(currentText), [currentText]);
+  // Tell people when a tool had nothing to do, instead of leaving them comparing two identical texts.
+  const isUnchanged = result.status === 'done' && result.request?.text === currentText && result.output === currentText;
 
   useEffect(
     () => () => {
@@ -455,6 +457,7 @@ export default function Transform() {
                 hasInput={hasText}
                 missing={missing}
                 inputStats={inputStats}
+                isUnchanged={isUnchanged}
                 onCopy={handleCopy}
                 onDownload={handleDownload}
                 onContinue={handleContinue}

@@ -1221,6 +1221,11 @@ button.operation-option:focus-visible,
   color: var(--text-primary);
 }
 
+.pane-note-strong {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .btn-example {
   border-color: var(--accent);
   color: var(--accent);

@@ -22,7 +22,7 @@ function Message({ kind = 'info', children }) {
   );
 }
 
-export default function ResultPane({ result, hasInput, missing, inputStats, onCopy, onDownload, onContinue }) {
+export default function ResultPane({ result, hasInput, missing, inputStats, isUnchanged, onCopy, onDownload, onContinue }) {
   const isDone = result.status === 'done';
   const hasOutput = isDone && result.output !== '';
   const isTruncated = hasOutput && result.output.length > RESULT_DISPLAY_LIMIT;
@@ -86,6 +86,12 @@ export default function ResultPane({ result, hasInput, missing, inputStats, onCo
         {hasOutput && result.stats
           ? `${formatCount(result.stats.lines)} lines · ${formatCount(result.stats.words)} words · ${formatCount(result.stats.characters)} characters${describeChange(inputStats, result.stats)}`
           : '\u00A0'}
+        {isUnchanged && (
+          <span className="pane-note pane-note-strong">
+            {' '}
+            Nothing changed — this tool found nothing to do in your text. Check the options above.
+          </span>
+        )}
         {isTruncated && (
           <span className="pane-note">
             {' '}
