@@ -8,10 +8,9 @@ export const RESULT_DISPLAY_LIMIT = 300_000;
 function describeChange(inputStats, outputStats) {
   const diff = outputStats.lines - inputStats.lines;
   if (diff === 0) return '';
-  const lines = Math.abs(diff) === 1 ? 'line' : 'lines';
   return diff < 0
-    ? ` · ${formatCount(-diff)} ${lines} removed`
-    : ` · ${formatCount(diff)} ${lines} added`;
+    ? ` · usunięto linii: ${formatCount(-diff)}`
+    : ` · dodano linii: ${formatCount(diff)}`;
 }
 
 function Message({ kind = 'info', children }) {
@@ -30,12 +29,12 @@ export default function ResultPane({ result, hasInput, missing, inputStats, isUn
 
   const renderBody = () => {
     if (!hasInput) {
-      return <Message>Your result will appear here as soon as you add some text on the left.</Message>;
+      return <Message>Wynik pojawi się tutaj, gdy tylko dodasz tekst po lewej.</Message>;
     }
     if (missing.length > 0) {
       return (
         <Message>
-          Fill in “{missing.map((param) => param.description).join('”, “')}” above to see the result.
+          Uzupełnij powyżej „{missing.map((param) => param.description).join('”, „')}”, aby zobaczyć wynik.
         </Message>
       );
     }
@@ -43,39 +42,39 @@ export default function ResultPane({ result, hasInput, missing, inputStats, isUn
       return <Message kind="error">{result.error}</Message>;
     }
     if (result.status === 'running' && !result.output) {
-      return <Message>Working on it…</Message>;
+      return <Message>Pracuję nad tym…</Message>;
     }
     if (isDone && !hasOutput) {
-      return <Message>The result is empty — nothing in your text matched.</Message>;
+      return <Message>Wynik jest pusty — nic w Twoim tekście nie pasowało.</Message>;
     }
     return (
       <textarea
         className={`unified-text-area result-text-area${result.status === 'running' ? ' is-updating' : ''}`}
         value={shown}
         readOnly
-        aria-label="Result"
+        aria-label="Wynik"
       />
     );
   };
 
   return (
-    <section className="pane" aria-label="Result">
+    <section className="pane" aria-label="Wynik">
       <div className="text-header">
         <h2 className="pane-title">
-          Result
+          Wynik
           {result.status === 'running' && hasInput && missing.length === 0 && (
-            <span className="pane-status"> · working…</span>
+            <span className="pane-status"> · pracuję…</span>
           )}
         </h2>
         <div className="text-header-actions">
-          <button type="button" className="btn-text-action" onClick={onCopy} disabled={!hasOutput} title="Copy the whole result (Ctrl/Cmd+Shift+C)">
-            Copy
+          <button type="button" className="btn-text-action" onClick={onCopy} disabled={!hasOutput} title="Skopiuj cały wynik (Ctrl/Cmd+Shift+C)">
+            Kopiuj
           </button>
-          <button type="button" className="btn-text-action" onClick={onDownload} disabled={!hasOutput} title="Save the whole result as a .txt file">
-            ↓ Download
+          <button type="button" className="btn-text-action" onClick={onDownload} disabled={!hasOutput} title="Zapisz cały wynik jako plik .txt">
+            ↓ Pobierz
           </button>
-          <button type="button" className="btn-text-action" onClick={onContinue} disabled={!isDone} title="Keep working on the result with another tool (Ctrl/Cmd+Enter)">
-            Use as input →
+          <button type="button" className="btn-text-action" onClick={onContinue} disabled={!isDone} title="Pracuj dalej na wyniku innym narzędziem (Ctrl/Cmd+Enter)">
+            Użyj dalej →
           </button>
         </div>
       </div>
@@ -84,18 +83,18 @@ export default function ResultPane({ result, hasInput, missing, inputStats, isUn
 
       <div className="text-stats-footer">
         {hasOutput && result.stats
-          ? `${formatCount(result.stats.lines)} lines · ${formatCount(result.stats.words)} words · ${formatCount(result.stats.characters)} characters${describeChange(inputStats, result.stats)}`
+          ? `linii: ${formatCount(result.stats.lines)} · słów: ${formatCount(result.stats.words)} · znaków: ${formatCount(result.stats.characters)}${describeChange(inputStats, result.stats)}`
           : '\u00A0'}
         {isUnchanged && (
           <span className="pane-note pane-note-strong">
             {' '}
-            Nothing changed — this tool found nothing to do in your text. Check the options above.
+            Nic się nie zmieniło — to narzędzie nie znalazło w Twoim tekście nic do zrobienia. Sprawdź opcje powyżej.
           </span>
         )}
         {isTruncated && (
           <span className="pane-note">
             {' '}
-            Showing the first {formatCount(RESULT_DISPLAY_LIMIT)} characters. Copy and Download give you everything.
+            Widać pierwsze {formatCount(RESULT_DISPLAY_LIMIT)} znaków. Kopiuj i Pobierz dają całość.
           </span>
         )}
       </div>

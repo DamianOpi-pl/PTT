@@ -9,9 +9,9 @@ function describeError(error) {
     return error.message;
   }
   if (error instanceof RangeError) {
-    return 'The result is too large for the browser to handle. Try a smaller part of the text.';
+    return 'Wynik jest zbyt duży dla przeglądarki. Spróbuj na mniejszym fragmencie tekstu.';
   }
-  return `Something went wrong while processing the text (${error?.message ?? 'unknown error'}).`;
+  return `Podczas przetwarzania tekstu coś poszło nie tak (${error?.message ?? 'nieznany błąd'}).`;
 }
 
 self.onmessage = (event) => {

@@ -16,7 +16,7 @@ export class FileReadError extends Error {
 }
 
 export function formatCount(value) {
-  return value.toLocaleString('en-US');
+  return value.toLocaleString('pl-PL');
 }
 
 export function formatBytes(bytes) {
@@ -49,7 +49,7 @@ function looksBinary(bytes) {
 export function decodeBytes(bytes, forcedEncoding) {
   if (forcedEncoding) {
     if (!ENCODING_CHOICES.includes(forcedEncoding)) {
-      throw new FileReadError(`Unknown encoding: ${forcedEncoding}`);
+      throw new FileReadError(`Nieznane kodowanie: ${forcedEncoding}`);
     }
     return { text: new TextDecoder(forcedEncoding.toLowerCase()).decode(bytes), encoding: forcedEncoding };
   }
@@ -59,7 +59,7 @@ export function decodeBytes(bytes, forcedEncoding) {
   }
   if (looksBinary(bytes)) {
     throw new FileReadError(
-      'This does not look like a text file (it may be an image, PDF, Excel or Word file). Save it as .txt or .csv first.'
+      'To nie wygląda na plik tekstowy (może to obraz, PDF, plik Excela albo Worda). Zapisz go najpierw jako .txt lub .csv.'
     );
   }
   try {
@@ -93,14 +93,14 @@ function decodeLegacy(bytes) {
 export async function readTextFile(file, forcedEncoding) {
   if (file.size > MAX_FILE_BYTES) {
     throw new FileReadError(
-      `This file is too large (${formatBytes(file.size)}). The limit is ${formatBytes(MAX_FILE_BYTES)}.`
+      `Ten plik jest za duży (${formatBytes(file.size)}). Limit to ${formatBytes(MAX_FILE_BYTES)}.`
     );
   }
   let buffer;
   try {
     buffer = await file.arrayBuffer();
   } catch {
-    throw new FileReadError('The file could not be read. Please try again.');
+    throw new FileReadError('Nie udało się odczytać pliku. Spróbuj ponownie.');
   }
   return decodeBytes(new Uint8Array(buffer), forcedEncoding);
 }

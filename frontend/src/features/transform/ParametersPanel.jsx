@@ -30,7 +30,7 @@ export default function ParametersPanel({ operation, values, onChange, missing }
               <div className={`param-field${missingNames.has(param.name) ? ' param-missing' : ''}`}>
                 <label htmlFor={fieldId(param)}>
                   {param.description}
-                  {param.required && <span className="param-required"> (required)</span>}
+                  {param.required && <span className="param-required"> (wymagane)</span>}
                 </label>
                 <input
                   id={fieldId(param)}
@@ -48,7 +48,7 @@ export default function ParametersPanel({ operation, values, onChange, missing }
               <div className={`param-field${missingNames.has(param.name) ? ' param-missing' : ''}`}>
                 <label htmlFor={fieldId(param)}>
                   {param.description}
-                  {param.required && <span className="param-required"> (required)</span>}
+                  {param.required && <span className="param-required"> (wymagane)</span>}
                 </label>
                 <textarea
                   id={fieldId(param)}

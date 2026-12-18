@@ -1,0 +1,37 @@
+/**
+ * Option names used before the interface was translated into Polish.
+ * History entries saved back then still carry them, so "run again" maps them to today's names.
+ */
+export const LEGACY_CHOICES = Object.freeze({
+  'Keep the first lines': 'Zostaw pierwsze linie',
+  'Keep the last lines': 'Zostaw ostatnie linie',
+  'Remove the first lines': 'Usuń pierwsze linie',
+  'Remove the last lines': 'Usuń ostatnie linie',
+  'In both lists': 'Na obu listach',
+  'Only in the first list': 'Tylko na pierwszej liście',
+  'Only in the second list': 'Tylko na drugiej liście',
+  'Everything, without repeats': 'Wszystko, bez powtórzeń',
+  'Email addresses': 'Adresy e-mail',
+  'Links (URLs)': 'Linki (adresy stron)',
+  Numbers: 'Liczby',
+  'IP addresses': 'Adresy IP',
+  both: 'z obu stron',
+  left: 'z lewej',
+  right: 'z prawej',
+  'Auto-detect': 'Wykryj automatycznie',
+  'Comma (,)': 'Przecinek (,)',
+  'Semicolon (;)': 'Średnik (;)',
+  Tab: 'Tabulator',
+  'Pipe (|)': 'Kreska pionowa (|)',
+  Space: 'Spacja',
+  'Readable (indented)': 'Czytelny (z wcięciami)',
+  'Compact (one line)': 'Zwarty (jedna linia)',
+  contains: 'zawiera',
+  'does not contain': 'nie zawiera',
+  'is exactly': 'jest dokładnie',
+  'is not': 'jest inna niż',
+  'is greater than': 'jest większa niż',
+  'is less than': 'jest mniejsza niż',
+  'is empty': 'jest pusta',
+  'is not empty': 'nie jest pusta',
+});

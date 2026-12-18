@@ -11,7 +11,7 @@ import {
   splitLines,
 } from '../textUtils.js';
 
-const CATEGORY = 'Lines';
+const CATEGORY = 'Linie';
 
 /** Sort the way people expect: ą next to a, file2 before file10. */
 export function sortLines(lines, { reverse = false, caseInsensitive = false, numeric = true } = {}, locale) {
@@ -35,19 +35,19 @@ export function uniqueLines(lines, options) {
 
 const removeEmptyLines = {
   name: 'remove_empty_lines',
-  label: 'REMOVE EMPTY',
+  label: 'USUŃ PUSTE LINIE',
   category: CATEGORY,
-  description: 'Deletes blank lines, so every line that is left has something in it.',
+  description: 'Usuwa puste linie, tak że w każdej pozostałej coś jest.',
   keywords: ['blank', 'gaps', 'empty rows', 'clean up'],
   parameters: [
     {
       name: 'remove_whitespace_only',
       type: 'boolean',
       default: true,
-      description: 'Also remove lines that contain only spaces or tabs',
+      description: 'Usuń też linie zawierające same spacje lub tabulatory',
     },
   ],
-  example: { input: 'apple\n\nbanana\n\ncherry' },
+  example: { input: 'jabłko\n\nbanan\n\nwiśnia' },
   run: (text, p) =>
     mapLines(text, (lines) =>
       lines.filter((line) => (p.remove_whitespace_only ? line.trim() !== '' : line !== ''))
@@ -56,31 +56,31 @@ const removeEmptyLines = {
 
 const removeDuplicates = {
   name: 'remove_duplicates',
-  label: 'REMOVE DUPLICATES',
+  label: 'USUŃ DUPLIKATY',
   category: CATEGORY,
-  description: 'Keeps the first copy of every line and removes the repeats.',
+  description: 'Zostawia pierwsze wystąpienie każdej linii, a powtórzenia usuwa.',
   keywords: ['unique', 'dedupe', 'repeated', 'distinct', 'same lines'],
   parameters: [
     {
       name: 'case_insensitive',
       type: 'boolean',
       default: false,
-      description: 'Treat "Apple" and "apple" as the same line',
+      description: 'Traktuj „Jabłko” i „jabłko” jako tę samą linię',
     },
     {
       name: 'trim_before_compare',
       type: 'boolean',
       default: false,
-      description: 'Ignore spaces at the start and end of lines when comparing',
+      description: 'Przy porównywaniu pomijaj spacje na początku i końcu linii',
     },
     {
       name: 'keep_order',
       type: 'boolean',
       default: true,
-      description: 'Keep the original order (turn off to also sort the result)',
+      description: 'Zachowaj pierwotną kolejność (wyłącz, aby wynik dodatkowo posortować)',
     },
   ],
-  example: { input: 'apple\nbanana\napple\ncherry\nbanana' },
+  example: { input: 'jabłko\nbanan\njabłko\nwiśnia\nbanan' },
   run: (text, p) =>
     mapLines(text, (lines) => {
       const unique = uniqueLines(lines, {
@@ -93,25 +93,25 @@ const removeDuplicates = {
 
 const countDuplicates = {
   name: 'count_duplicates',
-  label: 'COUNT REPEATS',
+  label: 'POLICZ POWTÓRZENIA',
   category: CATEGORY,
-  description: 'Counts how many times each line appears and lists the most frequent first.',
+  description: 'Liczy, ile razy występuje każda linia, i pokazuje najczęstsze na górze.',
   keywords: ['frequency', 'how many', 'occurrences', 'tally', 'statistics', 'count'],
   parameters: [
     {
       name: 'case_insensitive',
       type: 'boolean',
       default: false,
-      description: 'Treat "Apple" and "apple" as the same line',
+      description: 'Traktuj „Jabłko” i „jabłko” jako tę samą linię',
     },
     {
       name: 'only_repeated',
       type: 'boolean',
       default: false,
-      description: 'Show only lines that appear more than once',
+      description: 'Pokaż tylko linie, które występują więcej niż raz',
     },
   ],
-  example: { input: 'apple\nbanana\napple\ncherry\napple\nbanana' },
+  example: { input: 'jabłko\nbanan\njabłko\nwiśnia\njabłko\nbanan' },
   run: (text, p) => {
     const { lines, eol } = splitLines(text);
     const counts = new Map();
@@ -131,26 +131,26 @@ const countDuplicates = {
 
 const sortLinesOp = {
   name: 'sort_lines',
-  label: 'SORT LINES',
+  label: 'SORTUJ LINIE',
   category: CATEGORY,
-  description: 'Puts lines in alphabetical order. Understands accented letters and numbers.',
+  description: 'Układa linie alfabetycznie. Rozumie polskie litery i liczby.',
   keywords: ['alphabetical', 'order', 'a-z', 'arrange', 'ascending', 'descending'],
   parameters: [
-    { name: 'reverse', type: 'boolean', default: false, description: 'Reverse order (Z to A)' },
+    { name: 'reverse', type: 'boolean', default: false, description: 'Odwrotna kolejność (od Z do A)' },
     {
       name: 'case_insensitive',
       type: 'boolean',
       default: false,
-      description: 'Ignore upper/lower case when sorting',
+      description: 'Nie rozróżniaj wielkich i małych liter',
     },
     {
       name: 'numeric',
       type: 'boolean',
       default: true,
-      description: 'Sort numbers by value (2 before 10)',
+      description: 'Sortuj liczby według wartości (2 przed 10)',
     },
   ],
-  example: { input: 'banana\nfile10\napple\nfile2' },
+  example: { input: 'banan\nplik10\njabłko\nplik2' },
   run: (text, p) =>
     mapLines(text, (lines) =>
       sortLines(lines, {
@@ -163,10 +163,10 @@ const sortLinesOp = {
 
 const normalizeNewlines = {
   name: 'normalize_newlines',
-  label: 'FIX LINE ENDINGS',
+  label: 'NAPRAW KOŃCE LINII',
   category: CATEGORY,
   description:
-    'Makes all line breaks the same kind. Useful when a file looks fine on one computer and broken on another.',
+    'Ujednolica znaki końca linii. Przydatne, gdy plik wygląda dobrze na jednym komputerze, a na innym się rozsypuje.',
   keywords: ['crlf', 'lf', 'windows', 'unix', 'mac', 'newline', 'line endings'],
   parameters: [
     {
@@ -174,10 +174,10 @@ const normalizeNewlines = {
       type: 'choice',
       choices: ['LF', 'CRLF'],
       default: 'LF',
-      description: 'LF for Mac/Linux/web, CRLF for Windows',
+      description: 'LF dla Maca/Linuksa/internetu, CRLF dla Windows',
     },
   ],
-  example: { input: 'line1\r\nline2\r\nline3' },
+  example: { input: 'linia1\r\nlinia2\r\nlinia3' },
   run: (text, p) => {
     const { lines, trailingNewline } = splitLines(text);
     return joinLines(lines, { eol: p.newline_type === 'CRLF' ? '\r\n' : '\n', trailingNewline });
@@ -186,27 +186,27 @@ const normalizeNewlines = {
 
 const reverseLines = {
   name: 'reverse_lines',
-  label: 'REVERSE ORDER',
+  label: 'ODWRÓĆ KOLEJNOŚĆ',
   category: CATEGORY,
-  description: 'Flips the list upside down: the last line becomes the first.',
+  description: 'Odwraca listę do góry nogami: ostatnia linia staje się pierwszą.',
   keywords: ['flip', 'backwards', 'invert order', 'upside down'],
   parameters: [],
-  example: { input: 'first\nsecond\nthird' },
+  example: { input: 'pierwsza\ndruga\ntrzecia' },
   run: (text) => mapLines(text, (lines) => [...lines].reverse()),
 };
 
 const shuffleLines = {
   name: 'shuffle_lines',
-  label: 'SHUFFLE LINES',
+  label: 'WYMIESZAJ LINIE',
   category: CATEGORY,
-  description: 'Puts lines in random order, for example to draw winners or mix a list.',
+  description: 'Ustawia linie w losowej kolejności, np. żeby wylosować zwycięzców albo wymieszać listę.',
   keywords: ['random', 'randomize', 'mix', 'draw', 'lottery'],
   parameters: [
     {
       name: 'seed',
       type: 'string',
       default: '',
-      description: 'Optional word or number to get the same shuffle again',
+      description: 'Opcjonalne słowo lub liczba, aby uzyskać ponownie to samo losowanie',
     },
   ],
   example: { input: 'a\nb\nc\nd', params: { seed: 'demo' } },
@@ -224,49 +224,49 @@ const shuffleLines = {
 
 const joinLinesOp = {
   name: 'join_lines',
-  label: 'JOIN LINES',
+  label: 'POŁĄCZ LINIE',
   category: CATEGORY,
-  description: 'Turns many lines into one line, with a separator between the items.',
+  description: 'Zamienia wiele linii w jedną, wstawiając separator między elementy.',
   keywords: ['merge', 'combine', 'one line', 'comma separated', 'concatenate'],
   parameters: [
     {
       name: 'delimiter',
       type: 'string',
       default: ', ',
-      description: 'Text to put between the items',
-      hint: 'Use \\t for a tab',
+      description: 'Tekst wstawiany między elementy',
+      hint: 'Wpisz \\t, aby wstawić tabulator',
     },
   ],
-  example: { input: 'apple\nbanana\ncherry' },
+  example: { input: 'jabłko\nbanan\nwiśnia' },
   run: (text, p) => splitLines(text).lines.join(decodeEscapes(p.delimiter)),
 };
 
 const splitIntoLines = {
   name: 'split_into_lines',
-  label: 'SPLIT TO LINES',
+  label: 'PODZIEL NA LINIE',
   category: CATEGORY,
-  description: 'Breaks one long line into separate lines wherever the separator appears.',
+  description: 'Dzieli jedną długą linię na osobne linie w miejscach, gdzie występuje separator.',
   keywords: ['separate', 'break', 'comma to lines', 'one per line', 'explode'],
   parameters: [
     {
       name: 'delimiter',
       type: 'string',
       default: ',',
-      description: 'Separator to split on',
-      hint: 'Use \\t for a tab',
+      description: 'Separator, według którego dzielić',
+      hint: 'Wpisz \\t, aby wstawić tabulator',
     },
     {
       name: 'trim_items',
       type: 'boolean',
       default: true,
-      description: 'Remove spaces around each item',
+      description: 'Usuń spacje wokół każdego elementu',
     },
   ],
-  example: { input: 'apple, banana, cherry' },
+  example: { input: 'jabłko, banan, wiśnia' },
   run: (text, p) => {
     const delimiter = decodeEscapes(p.delimiter);
     if (delimiter === '') {
-      throw new OperationError('Type the separator to split on, for example a comma.');
+      throw new OperationError('Wpisz separator, według którego dzielić, na przykład przecinek.');
     }
     const parts = text.split(delimiter);
     return (p.trim_items ? parts.map((part) => part.trim()) : parts).join('\n');
@@ -275,30 +275,30 @@ const splitIntoLines = {
 
 const numberLines = {
   name: 'number_lines',
-  label: 'ADD NUMBERS',
+  label: 'PONUMERUJ LINIE',
   category: CATEGORY,
-  description: 'Adds 1, 2, 3… in front of every line.',
+  description: 'Dodaje 1, 2, 3… na początku każdej linii.',
   keywords: ['numbering', 'enumerate', 'ordered list', 'line numbers', 'count lines'],
   parameters: [
-    { name: 'start', type: 'string', default: '1', description: 'First number' },
+    { name: 'start', type: 'string', default: '1', description: 'Pierwszy numer' },
     {
       name: 'separator',
       type: 'string',
       default: '. ',
-      description: 'Text between the number and the line',
+      description: 'Tekst między numerem a linią',
     },
     {
       name: 'skip_empty',
       type: 'boolean',
       default: true,
-      description: 'Do not number empty lines',
+      description: 'Nie numeruj pustych linii',
     },
   ],
-  example: { input: 'apple\nbanana\ncherry' },
+  example: { input: 'jabłko\nbanan\nwiśnia' },
   run: (text, p) => {
     const start = Number.parseInt(p.start, 10);
     if (Number.isNaN(start)) {
-      throw new OperationError('"First number" must be a whole number, for example 1.');
+      throw new OperationError('„Pierwszy numer” musi być liczbą całkowitą, na przykład 1.');
     }
     const separator = decodeEscapes(p.separator);
     return mapLines(text, (lines) => {
@@ -314,35 +314,35 @@ const numberLines = {
 };
 
 const KEEP_MODES = {
-  'Keep the first lines': (lines, n) => lines.slice(0, n),
-  'Keep the last lines': (lines, n) => (n === 0 ? [] : lines.slice(-n)),
-  'Remove the first lines': (lines, n) => lines.slice(n),
-  'Remove the last lines': (lines, n) => (n === 0 ? lines : lines.slice(0, -n)),
+  'Zostaw pierwsze linie': (lines, n) => lines.slice(0, n),
+  'Zostaw ostatnie linie': (lines, n) => (n === 0 ? [] : lines.slice(-n)),
+  'Usuń pierwsze linie': (lines, n) => lines.slice(n),
+  'Usuń ostatnie linie': (lines, n) => (n === 0 ? lines : lines.slice(0, -n)),
 };
 
 const keepLines = {
   name: 'keep_lines',
-  label: 'FIRST / LAST LINES',
+  label: 'PIERWSZE / OSTATNIE LINIE',
   category: CATEGORY,
-  description: 'Keeps or removes a number of lines at the top or bottom — handy for taking a sample of a huge file or dropping a header.',
+  description: 'Zostawia albo usuwa wybraną liczbę linii z góry lub z dołu — przydatne, by wziąć próbkę z ogromnego pliku albo pozbyć się nagłówka.',
   keywords: ['head', 'tail', 'top', 'bottom', 'sample', 'skip header', 'limit', 'truncate', 'first rows'],
   parameters: [
     {
       name: 'mode',
       type: 'choice',
       choices: Object.keys(KEEP_MODES),
-      default: 'Keep the first lines',
-      description: 'What to do',
+      default: 'Zostaw pierwsze linie',
+      description: 'Co zrobić',
     },
-    { name: 'count', type: 'string', default: '10', description: 'How many lines' },
+    { name: 'count', type: 'string', default: '10', description: 'Ile linii' },
   ],
-  example: { input: 'header\nrow 1\nrow 2\nrow 3', params: { mode: 'Remove the first lines', count: '1' } },
+  example: { input: 'nagłówek\nwiersz 1\nwiersz 2\nwiersz 3', params: { mode: 'Usuń pierwsze linie', count: '1' } },
   run: (text, p) => {
     const count = Number(p.count.trim());
     if (p.count.trim() === '' || !Number.isInteger(count) || count < 0) {
-      throw new OperationError('"How many lines" must be a whole number, for example 10.');
+      throw new OperationError('„Ile linii” musi być liczbą całkowitą, na przykład 10.');
     }
-    return mapLines(text, (lines) => (KEEP_MODES[p.mode] ?? KEEP_MODES['Keep the first lines'])(lines, count));
+    return mapLines(text, (lines) => (KEEP_MODES[p.mode] ?? KEEP_MODES['Zostaw pierwsze linie'])(lines, count));
   },
 };
 
@@ -351,56 +351,56 @@ function keySet(lines, options) {
 }
 
 const COMPARE_MODES = {
-  'In both lists': (first, second, options) => {
+  'Na obu listach': (first, second, options) => {
     const inSecond = keySet(second, options);
     return first.filter((line) => inSecond.has(compareKey(line, options)));
   },
-  'Only in the first list': (first, second, options) => {
+  'Tylko na pierwszej liście': (first, second, options) => {
     const inSecond = keySet(second, options);
     return first.filter((line) => !inSecond.has(compareKey(line, options)));
   },
-  'Only in the second list': (first, second, options) => {
+  'Tylko na drugiej liście': (first, second, options) => {
     const inFirst = keySet(first, options);
     return second.filter((line) => !inFirst.has(compareKey(line, options)));
   },
-  'Everything, without repeats': (first, second) => [...first, ...second],
+  'Wszystko, bez powtórzeń': (first, second) => [...first, ...second],
 };
 
 const compareLists = {
   name: 'compare_lists',
-  label: 'COMPARE TWO LISTS',
+  label: 'PORÓWNAJ DWIE LISTY',
   category: CATEGORY,
   description:
-    'Compares your list with a second one: shows what they have in common, what is missing from one of them, or both merged.',
+    'Porównuje Twoją listę z drugą: pokazuje część wspólną, to, czego brakuje na jednej z nich, albo obie połączone.',
   keywords: ['difference', 'missing', 'intersection', 'common', 'merge', 'union', 'who is missing', 'diff', 'match'],
   parameters: [
     {
       name: 'other',
       type: 'text',
       required: true,
-      description: 'Second list (one item per line)',
+      description: 'Druga lista (jeden element w linii)',
     },
     {
       name: 'mode',
       type: 'choice',
       choices: Object.keys(COMPARE_MODES),
-      default: 'In both lists',
-      description: 'Show items that are…',
+      default: 'Na obu listach',
+      description: 'Pokaż elementy, które są…',
     },
     {
       name: 'case_insensitive',
       type: 'boolean',
       default: true,
-      description: 'Treat "Anna" and "anna" as the same item',
+      description: 'Traktuj „Anna” i „anna” jako ten sam element',
     },
   ],
   example: {
     input: 'anna@example.com\njan@example.com\nola@example.com',
-    params: { other: 'jan@example.com\newa@example.com', mode: 'Only in the first list' },
+    params: { other: 'jan@example.com\newa@example.com', mode: 'Tylko na pierwszej liście' },
   },
   run: (text, p) => {
     const options = { caseInsensitive: p.case_insensitive, trim: true };
-    const compare = COMPARE_MODES[p.mode] ?? COMPARE_MODES['In both lists'];
+    const compare = COMPARE_MODES[p.mode] ?? COMPARE_MODES['Na obu listach'];
     const second = splitLines(p.other).lines;
     return mapLines(text, (first) =>
       uniqueLines(compare(first, second, options), options).filter((line) => line.trim() !== '')

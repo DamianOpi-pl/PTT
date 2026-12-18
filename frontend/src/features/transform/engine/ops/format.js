@@ -1,7 +1,7 @@
 /**
  * Letter-case operations. All of them understand non-English letters.
  */
-const CATEGORY = 'Format';
+const CATEGORY = 'Wielkość liter';
 
 const WORD_FIRST_LETTER_RE = /(?<![\p{L}\p{N}_'’])\p{L}/gu;
 // Start of text, after sentence punctuation, or after an empty line.
@@ -9,60 +9,60 @@ const SENTENCE_START_RE = /(^|[.!?…]["'”’)\]]*\s+|(?<!\n)\n[ \t]*\n\s*)(["
 
 const uppercase = {
   name: 'uppercase',
-  label: 'UPPERCASE',
+  label: 'WIELKIE LITERY',
   category: CATEGORY,
-  description: 'CHANGES ALL LETTERS TO CAPITALS.',
+  description: 'ZAMIENIA WSZYSTKIE LITERY NA WIELKIE.',
   keywords: ['capitals', 'caps', 'upper', 'capital letters'],
   parameters: [],
-  example: { input: 'Hello World, zażółć gęślą' },
+  example: { input: 'Witaj Świecie, zażółć gęślą' },
   run: (text) => text.toUpperCase(),
 };
 
 const lowercase = {
   name: 'lowercase',
-  label: 'LOWERCASE',
+  label: 'MAŁE LITERY',
   category: CATEGORY,
-  description: 'changes all letters to small letters.',
+  description: 'zamienia wszystkie litery na małe.',
   keywords: ['small letters', 'lower', 'no caps'],
   parameters: [],
-  example: { input: 'Hello World, ZAŻÓŁĆ GĘŚLĄ' },
+  example: { input: 'Witaj Świecie, ZAŻÓŁĆ GĘŚLĄ' },
   run: (text) => text.toLowerCase(),
 };
 
 const titleCase = {
   name: 'title_case',
-  label: 'TITLE CASE',
+  label: 'Każde Słowo Wielką',
   category: CATEGORY,
-  description: 'Starts Every Word With A Capital Letter.',
+  description: 'Zaczyna Każde Słowo Wielką Literą.',
   keywords: ['capitalize words', 'headline', 'names', 'proper case'],
   parameters: [
     {
       name: 'lowercase_rest',
       type: 'boolean',
       default: true,
-      description: 'Make the other letters small (turn off to keep NASA as NASA)',
+      description: 'Pozostałe litery zamień na małe (wyłącz, aby NASA zostało NASA)',
     },
   ],
-  example: { input: "the quick brown fox doesn't łapie żółwia" },
+  example: { input: "szybki brązowy lis nie łapie żółwia" },
   run: (text, p) =>
     (p.lowercase_rest ? text.toLowerCase() : text).replace(WORD_FIRST_LETTER_RE, (ch) => ch.toUpperCase()),
 };
 
 const sentenceCase = {
   name: 'sentence_case',
-  label: 'SENTENCE CASE',
+  label: 'JAK W ZDANIU',
   category: CATEGORY,
-  description: 'Starts every sentence with a capital letter.',
+  description: 'Zaczyna każde zdanie wielką literą.',
   keywords: ['capitalize sentences', 'fix caps lock', 'normal case'],
   parameters: [
     {
       name: 'lowercase_rest',
       type: 'boolean',
       default: true,
-      description: 'Make the other letters small (turn off to keep names and acronyms)',
+      description: 'Pozostałe litery zamień na małe (wyłącz, aby zachować nazwy własne i skróty)',
     },
   ],
-  example: { input: 'HELLO WORLD. żółw też tu jest! is it working?' },
+  example: { input: 'WITAJ ŚWIECIE. żółw też tu jest! czy to działa?' },
   run: (text, p) =>
     (p.lowercase_rest ? text.toLowerCase() : text).replace(
       SENTENCE_START_RE,

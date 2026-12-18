@@ -83,13 +83,13 @@ function decodeEntity(match, body) {
 
 export const stripHtml = {
   name: 'strip_html',
-  label: 'REMOVE HTML',
-  category: 'Text',
+  label: 'USUŃ HTML',
+  category: 'Tekst',
   description:
-    'Turns a piece of a web page or an e-mail (HTML) into plain text: removes the tags and keeps the words.',
+    'Zamienia fragment strony internetowej lub e-maila (HTML) na zwykły tekst: usuwa znaczniki, a zostawia słowa.',
   keywords: ['tags', 'html to text', 'web page', 'markup', 'strip', 'plain text', 'entities', '&nbsp;', '&amp;'],
   parameters: [],
-  example: { input: '<p>Hello <b>world</b> &amp; friends!</p><ul><li>one</li><li>two</li></ul>' },
+  example: { input: '<p>Witaj <b>świecie</b> &amp; przyjaciele!</p><ul><li>jeden</li><li>dwa</li></ul>' },
   run: (text) => {
     const visible = HIDDEN_BLOCKS.reduce(removeBlocks, text.replace(/\r\n?/g, '\n'));
     const flowed = PAGE_MARKUP_RE.test(visible) ? visible.replace(WHITESPACE_RE, ' ') : visible;

@@ -85,7 +85,7 @@ test('join, split and number lines', () => {
   assert.equal(run('split_into_lines', 'a\tb', { delimiter: '\\t' }), 'a\nb');
   assert.throws(() => run('split_into_lines', 'a', { delimiter: '' }), /separator/);
   assert.equal(run('number_lines', 'a\n\nb'), '1. a\n\n2. b');
-  assert.throws(() => run('number_lines', 'a', { start: 'x' }), /whole number/);
+  assert.throws(() => run('number_lines', 'a', { start: 'x' }), /liczbą całkowitą/);
 });
 
 test('find & replace treats the replacement literally', () => {
@@ -98,8 +98,8 @@ test('find & replace treats the replacement literally', () => {
 
 test('find & replace regex mode and errors', () => {
   assert.equal(run('find_replace', 'a1 b22', { find: '(\\d+)', replace: '<$1>', use_regex: true }), 'a<1> b<22>');
-  assert.throws(() => run('find_replace', 'a', { find: '(', use_regex: true }), /not valid/);
-  assert.throws(() => run('find_replace', 'a', {}), /Please fill in/);
+  assert.throws(() => run('find_replace', 'a', { find: '(', use_regex: true }), /niepoprawny/);
+  assert.throws(() => run('find_replace', 'a', {}), /Uzupełnij/);
   assert.equal(missingRequired(OPERATIONS.find((op) => op.name === 'find_replace'), {}).length, 1);
 });
 
@@ -117,7 +117,7 @@ test('parameters of the wrong type fall back to defaults instead of crashing', (
 });
 
 test('trim, prefix/suffix, clean up, remove accents', () => {
-  assert.equal(run('trim_lines', '  a  \n\tb', { trim_type: 'left' }), 'a  \nb');
+  assert.equal(run('trim_lines', '  a  \n\tb', { trim_type: 'z lewej' }), 'a  \nb');
   assert.equal(run('add_prefix_suffix', 'a\n\nb', { prefix: '- ' }), '- a\n\n- b');
   assert.equal(run('add_prefix_suffix', 'a\n\nb', { prefix: '- ', skip_empty: false }), '- a\n- \n- b');
   assert.equal(run('clean_whitespace', 'Hello   world\u00A0!  \n\n\n  Second\u200B\tline  '), 'Hello world !\n\nSecond line');
@@ -129,8 +129,8 @@ test('extract e-mails, links and numbers', () => {
   const text = 'Mail anna@example.com, JAN@firma.com.pl or anna@example.com. See https://example.com/a?b=1, www.test.pl.';
   assert.equal(run('extract_matches', text), 'anna@example.com\nJAN@firma.com.pl');
   assert.equal(run('extract_matches', text, { unique: false }).split('\n').length, 3);
-  assert.equal(run('extract_matches', text, { what: 'Links (URLs)' }), 'https://example.com/a?b=1\nwww.test.pl');
-  assert.equal(run('extract_matches', 'a 12 b -3,5', { what: 'Numbers' }), '12\n-3,5');
+  assert.equal(run('extract_matches', text, { what: 'Linki (adresy stron)' }), 'https://example.com/a?b=1\nwww.test.pl');
+  assert.equal(run('extract_matches', 'a 12 b -3,5', { what: 'Liczby' }), '12\n-3,5');
   assert.equal(run('extract_matches', 'nothing here'), '');
 });
 
@@ -150,9 +150,9 @@ test('base64 round trip with unicode and helpful errors', () => {
   assert.equal(run('base64_decode', run('base64_encode', text, { url_safe: true })), text);
   assert.equal(run('base64_decode', '8J-YgA'), '😀');
   assert.equal(run('base64_decode', 'SGVs\nbG8='), 'Hello');
-  assert.throws(() => run('base64_decode', 'hello world!'), /does not look like Base64/);
-  assert.throws(() => run('base64_decode', '/9j/4AAQ'), /binary data/);
-  assert.throws(() => run('base64_decode', 'SGVsb'), /incomplete/);
+  assert.throws(() => run('base64_decode', 'hello world!'), /nie wygląda na Base64/);
+  assert.throws(() => run('base64_decode', '/9j/4AAQ'), /dane binarne/);
+  assert.throws(() => run('base64_decode', 'SGVsb'), /niekompletny/);
 });
 
 test('url encode and decode', () => {
@@ -167,11 +167,11 @@ test('url encode and decode', () => {
 test('columns and lists', () => {
   assert.deepEqual(parseRow('a,"b,c","d ""e"""', ','), ['a', 'b,c', 'd "e"']);
   assert.deepEqual(parseColumnSpec('1, 3-4'), [0, 2, 3]);
-  assert.throws(() => parseColumnSpec('x'), /column number/);
+  assert.throws(() => parseColumnSpec('x'), /numer kolumny/);
   assert.equal(run('extract_column', 'a;b;c\n1;2;3', { columns: '2' }), 'b\n2');
   assert.equal(run('extract_column', 'a,b,c\n1,2,3\n', { columns: '3,1' }), 'c,a\n3,1\n');
   assert.equal(run('extract_column', 'a\tb\n1', { columns: '2' }), 'b\n');
-  assert.throws(() => run('extract_column', 'abc', { columns: '1' }), /separated/);
+  assert.throws(() => run('extract_column', 'abc', { columns: '1' }), /oddzielone/);
   assert.equal(run('wrap_list', "a\n\nit's\n b "), "'a', 'it''s', 'b'");
   assert.equal(run('wrap_list', 'a\nb', { format: 'JSON: ["a", "b", "c"]' }), '["a","b"]');
   assert.equal(run('align_columns', 'name,city\nAnna,Kraków'), 'name  city\nAnna  Kraków');
@@ -180,17 +180,17 @@ test('columns and lists', () => {
 test('first / last lines', () => {
   const text = '1\n2\n3\n4\n5\n';
   assert.equal(run('keep_lines', text, { count: '2' }), '1\n2\n');
-  assert.equal(run('keep_lines', text, { mode: 'Keep the last lines', count: '2' }), '4\n5\n');
-  assert.equal(run('keep_lines', text, { mode: 'Remove the first lines', count: '1' }), '2\n3\n4\n5\n');
-  assert.equal(run('keep_lines', text, { mode: 'Remove the last lines', count: '4' }), '1\n');
-  assert.equal(run('keep_lines', text, { mode: 'Remove the last lines', count: '0' }), text);
-  assert.throws(() => run('keep_lines', text, { count: '-1' }), /whole number/);
+  assert.equal(run('keep_lines', text, { mode: 'Zostaw ostatnie linie', count: '2' }), '4\n5\n');
+  assert.equal(run('keep_lines', text, { mode: 'Usuń pierwsze linie', count: '1' }), '2\n3\n4\n5\n');
+  assert.equal(run('keep_lines', text, { mode: 'Usuń ostatnie linie', count: '4' }), '1\n');
+  assert.equal(run('keep_lines', text, { mode: 'Usuń ostatnie linie', count: '0' }), text);
+  assert.throws(() => run('keep_lines', text, { count: '-1' }), /liczbą całkowitą/);
 });
 
 test('change separator re-quotes cells when needed', () => {
   assert.equal(run('convert_delimiter', 'a;b;c\n1;2,5;3'), 'a,b,c\n1,"2,5",3');
-  assert.equal(run('convert_delimiter', 'a,"x ""y""",c', { to: 'Semicolon (;)' }), 'a;"x ""y""";c');
-  assert.equal(run('convert_delimiter', 'a,b\n\n1,2\n', { to: 'Tab' }), 'a\tb\n\n1\t2\n');
+  assert.equal(run('convert_delimiter', 'a,"x ""y""",c', { to: 'Średnik (;)' }), 'a;"x ""y""";c');
+  assert.equal(run('convert_delimiter', 'a,b\n\n1,2\n', { to: 'Tabulator' }), 'a\tb\n\n1\t2\n');
   assert.equal(run('extract_column', 'a,"b,c",d', { columns: '2-3' }), '"b,c",d');
 });
 
@@ -199,7 +199,7 @@ test('unique by column keeps the first row for each value', () => {
   assert.equal(run('dedupe_by_column', csv, { column: '2' }), 'name;email\nAnna;a@x.pl\nJan;j@x.pl\n');
   assert.equal(run('dedupe_by_column', csv, { column: '2', case_insensitive: false }), csv);
   assert.equal(run('dedupe_by_column', 'a,1\na,2', { column: '1', has_header: false }), 'a,1');
-  assert.throws(() => run('dedupe_by_column', csv, { column: '1,2' }), /one column/);
+  assert.throws(() => run('dedupe_by_column', csv, { column: '1,2' }), /jednej kolumny/);
 });
 
 test('sort by column keeps the header and understands numbers', () => {
@@ -213,17 +213,17 @@ test('compare two lists', () => {
   const first = 'anna\nJan\nola\nanna\n';
   const other = 'jan\nEwa\n\nola';
   assert.equal(run('compare_lists', first, { other }), 'Jan\nola\n');
-  assert.equal(run('compare_lists', first, { other, mode: 'Only in the first list' }), 'anna\n');
-  assert.equal(run('compare_lists', first, { other, mode: 'Only in the second list' }), 'Ewa\n');
-  assert.equal(run('compare_lists', first, { other, mode: 'Everything, without repeats' }), 'anna\nJan\nola\nEwa\n');
+  assert.equal(run('compare_lists', first, { other, mode: 'Tylko na pierwszej liście' }), 'anna\n');
+  assert.equal(run('compare_lists', first, { other, mode: 'Tylko na drugiej liście' }), 'Ewa\n');
+  assert.equal(run('compare_lists', first, { other, mode: 'Wszystko, bez powtórzeń' }), 'anna\nJan\nola\nEwa\n');
   assert.equal(run('compare_lists', first, { other, case_insensitive: false }), 'ola\n');
-  assert.throws(() => run('compare_lists', first, {}), /Please fill in/);
+  assert.throws(() => run('compare_lists', first, {}), /Uzupełnij/);
 });
 
 test('json formatting', () => {
   assert.equal(run('format_json', '{"a":[1,2]}'), '{\n  "a": [\n    1,\n    2\n  ]\n}');
-  assert.equal(run('format_json', '{ "a" : 1 }', { mode: 'Compact (one line)' }), '{"a":1}');
-  assert.throws(() => run('format_json', '{a:1}'), /not valid JSON/);
+  assert.equal(run('format_json', '{ "a" : 1 }', { mode: 'Zwarty (jedna linia)' }), '{"a":1}');
+  assert.throws(() => run('format_json', '{a:1}'), /nie jest poprawny JSON/);
 });
 
 test('search finds operations by plain-language keywords', () => {
@@ -256,10 +256,10 @@ test('json formatting never changes the data itself', () => {
     run('format_json', source),
     '{\n  "id": 12345678901234567890,\n  "price": 1.10,\n  "s": "a, b: {c} \\" [d]",\n  "e": {},\n  "l": [],\n  "n": [\n    1,\n    -2.5e3,\n    null,\n    true\n  ]\n}'
   );
-  assert.equal(run('format_json', ` ${source} `, { mode: 'Compact (one line)' }), source.replace('[ ]', '[]'));
-  assert.equal(run('format_json', '\uFEFF{"a": 1}', { mode: 'Compact (one line)' }), '{"a":1}');
+  assert.equal(run('format_json', ` ${source} `, { mode: 'Zwarty (jedna linia)' }), source.replace('[ ]', '[]'));
+  assert.equal(run('format_json', '\uFEFF{"a": 1}', { mode: 'Zwarty (jedna linia)' }), '{"a":1}');
   assert.equal(run('format_json', '"just text"'), '"just text"');
-  assert.throws(() => run('format_json', '{"a": 1,}'), /not valid JSON/);
+  assert.throws(() => run('format_json', '{"a": 1,}'), /nie jest poprawny JSON/);
 });
 
 test('clean up keeps emoji families and joiners inside words', () => {
@@ -271,13 +271,13 @@ test('remove accents only touches Latin letters', () => {
 });
 
 test('extract: numbers, links and e-mails', () => {
-  const numbers = (text) => run('extract_matches', text, { what: 'Numbers', unique: false }).split('\n');
+  const numbers = (text) => run('extract_matches', text, { what: 'Liczby', unique: false }).split('\n');
   assert.deepEqual(numbers('Items: 1,2,3 date 2024-01-05'), ['1', '2', '3', '2024', '01', '05']);
   assert.deepEqual(numbers('1,234,567.89 and 1.234.567,89 and 3,14 and -5 and 1 000'), [
     '1,234,567.89', '1.234.567,89', '3,14', '-5', '1', '000',
   ]);
   assert.equal(
-    run('extract_matches', 'See https://en.wikipedia.org/wiki/Foo_(bar), (https://x.pl/A) and https://x.pl/a.', { what: 'Links (URLs)' }),
+    run('extract_matches', 'See https://en.wikipedia.org/wiki/Foo_(bar), (https://x.pl/A) and https://x.pl/a.', { what: 'Linki (adresy stron)' }),
     'https://en.wikipedia.org/wiki/Foo_(bar)\nhttps://x.pl/A\nhttps://x.pl/a'
   );
   assert.equal(run('extract_matches', 'A@x.pl a@x.pl <b@y.com>'), 'A@x.pl\nb@y.com');
@@ -292,11 +292,11 @@ test('built-in patterns stay fast on text without spaces', () => {
 
 test('regex mode accepts escapes that other editors allow', () => {
   assert.equal(run('find_replace', 'a@b_c', { find: '\\@|\\_', replace: '-', use_regex: true }), 'a-b-c');
-  assert.throws(() => run('find_replace', 'a', { find: '(', use_regex: true }), /pattern is not valid/);
+  assert.throws(() => run('find_replace', 'a', { find: '(', use_regex: true }), /Wzorzec jest niepoprawny/);
 });
 
 test('column ranges are bounded', () => {
-  assert.throws(() => parseColumnSpec('1-2000000000'), /column/);
+  assert.throws(() => parseColumnSpec('1-2000000000'), /kolumny/);
   assert.equal(parseColumnSpec('1-500').length, 500);
 });
 
@@ -320,10 +320,10 @@ test('file decoding picks a sensible encoding', async () => {
 
 test('count by column groups rows and puts the most frequent first', () => {
   const csv = 'city;name\nKraków;Anna\nGdańsk;Jan\nkraków;Ola\n\nKraków;Ewa\n';
-  assert.equal(run('count_by_column', csv, { column: '1' }), 'city;count\nKraków;3\nGdańsk;1\n');
+  assert.equal(run('count_by_column', csv, { column: '1' }), 'city;liczba\nKraków;3\nGdańsk;1\n');
   assert.equal(
     run('count_by_column', csv, { column: '1', case_insensitive: false }),
-    'city;count\nKraków;2\nGdańsk;1\nkraków;1\n'
+    'city;liczba\nKraków;2\nGdańsk;1\nkraków;1\n'
   );
   assert.equal(run('count_by_column', 'a,x\nb,y\na,z', { column: '1', has_header: false }), 'a,2\nb,1');
 });
@@ -332,11 +332,11 @@ test('column totals understand everyday number formats', () => {
   const totals = (text, params) => run('column_totals', text, { column: '2', ...params });
   assert.equal(
     totals('item;price\nA;1 234,50 zł\nB;10\nC;n/a\nD;-4,5\n'),
-    'Numbers found: 3\nSum: 1240\nAverage: 413.333333\nSmallest: -4.5\nLargest: 1234.5\nSkipped (not a number): 1\n'
+    'Znalezione liczby: 3\nSuma: 1240\nŚrednia: 413.333333\nNajmniejsza: -4.5\nNajwiększa: 1234.5\nPominięte (to nie liczby): 1\n'
   );
-  assert.equal(totals('a,"1,234.50"\nb,$0.50', { has_header: false }), 'Numbers found: 2\nSum: 1235\nAverage: 617.5\nSmallest: 0.5\nLargest: 1234.5');
-  assert.equal(totals('a;1.234.567\nb;0,1\nc;0,2', { has_header: false }).split('\n')[1], 'Sum: 1234567.3');
-  assert.throws(() => totals('a;b\nx;y'), /no numbers/i);
+  assert.equal(totals('a,"1,234.50"\nb,$0.50', { has_header: false }), 'Znalezione liczby: 2\nSuma: 1235\nŚrednia: 617.5\nNajmniejsza: 0.5\nNajwiększa: 1234.5');
+  assert.equal(totals('a;1.234.567\nb;0,1\nc;0,2', { has_header: false }).split('\n')[1], 'Suma: 1234567.3');
+  assert.throws(() => totals('a;b\nx;y'), /nie ma liczb/);
 });
 
 test('a file can be re-read in an encoding chosen by the user', async () => {
@@ -345,7 +345,7 @@ test('a file can be re-read in an encoding chosen by the user', async () => {
   assert.deepEqual(decodeBytes(bytes, 'Windows-1252'), { text: 'niño', encoding: 'Windows-1252' });
   assert.equal(decodeBytes(bytes).encoding, 'Windows-1250');
   assert.ok(ENCODING_CHOICES.includes(decodeBytes(bytes).encoding));
-  assert.throws(() => decodeBytes(bytes, 'made-up'), /encoding/i);
+  assert.throws(() => decodeBytes(bytes, 'made-up'), /kodowanie/i);
 });
 
 test('remove html keeps the words and drops the markup', () => {
@@ -373,35 +373,35 @@ test('fill a template once per row', () => {
 // --- Second review round ---
 
 test('numbers in a column: the decimal mark is worked out from the whole column', () => {
-  const sum = (cells) => run('column_totals', cells.join('\n'), { column: '1', has_header: false, delimiter: 'Tab' }).split('\n')[1];
-  assert.equal(sum(['1,234', '2,500']), 'Sum: 3734');
-  assert.equal(sum(['$1,234', '0.50']), 'Sum: 1234.5');
-  assert.equal(sum(['1.234', '0,5']), 'Sum: 1234.5');
-  assert.equal(sum(['1,234', '0,5']), 'Sum: 1.734');
-  assert.equal(sum(['12.5', '1.25']), 'Sum: 13.75');
-  assert.equal(sum(['v1.2.3', '7']), 'Sum: 7');
+  const sum = (cells) => run('column_totals', cells.join('\n'), { column: '1', has_header: false, delimiter: 'Tabulator' }).split('\n')[1];
+  assert.equal(sum(['1,234', '2,500']), 'Suma: 3734');
+  assert.equal(sum(['$1,234', '0.50']), 'Suma: 1234.5');
+  assert.equal(sum(['1.234', '0,5']), 'Suma: 1234.5');
+  assert.equal(sum(['1,234', '0,5']), 'Suma: 1.734');
+  assert.equal(sum(['12.5', '1.25']), 'Suma: 13.75');
+  assert.equal(sum(['v1.2.3', '7']), 'Suma: 7');
 });
 
 test('sort by column sorts real numbers by value', () => {
-  const sorted = run('sort_by_column', ['-5', '3', '1.10', 'abc', '1.5', '-10'].join('\n'), { column: '1', has_header: false, delimiter: 'Tab' });
+  const sorted = run('sort_by_column', ['-5', '3', '1.10', 'abc', '1.5', '-10'].join('\n'), { column: '1', has_header: false, delimiter: 'Tabulator' });
   assert.equal(sorted, ['-10', '-5', '1.10', '1.5', '3', 'abc'].join('\n'));
   assert.equal(
-    run('sort_by_column', 'p\n1 200,50 zł\n99,90 zł\n1 000 zł', { column: '1', delimiter: 'Tab' }),
+    run('sort_by_column', 'p\n1 200,50 zł\n99,90 zł\n1 000 zł', { column: '1', delimiter: 'Tabulator' }),
     'p\n99,90 zł\n1 000 zł\n1 200,50 zł'
   );
 });
 
 test('extract numbers keeps decimals in a comma-separated row', () => {
-  const numbers = (text) => run('extract_matches', text, { what: 'Numbers', unique: false }).split('\n');
+  const numbers = (text) => run('extract_matches', text, { what: 'Liczby', unique: false }).split('\n');
   assert.deepEqual(numbers('1.5,2.5,3.5'), ['1.5', '2.5', '3.5']);
   assert.deepEqual(numbers('1,5.2,5.3,5'), ['1,5', '2,5', '3,5']);
   assert.deepEqual(numbers('12.05.2024'), ['12', '05', '2024']);
 });
 
 test('small edge cases from review', () => {
-  assert.throws(() => run('keep_lines', 'a\nb', { count: '  ' }), /whole number/);
+  assert.throws(() => run('keep_lines', 'a\nb', { count: '  ' }), /liczbą całkowitą/);
   assert.equal(
-    run('extract_matches', '(see https://x.pl/a_(b)). And (https://x.pl/c).', { what: 'Links (URLs)' }),
+    run('extract_matches', '(see https://x.pl/a_(b)). And (https://x.pl/c).', { what: 'Linki (adresy stron)' }),
     'https://x.pl/a_(b)\nhttps://x.pl/c'
   );
   assert.equal(
@@ -435,14 +435,14 @@ test('tools can be found with Polish words, with or without accents', async () =
 test('only real numbers count as numbers', () => {
   assert.equal(
     run('column_totals', 'id;x\nORD-123;1\nORD-124;2\n5;3\n1e5;4', { column: '1' }),
-    'Numbers found: 1\nSum: 5\nAverage: 5\nSmallest: 5\nLargest: 5\nSkipped (not a number): 3'
+    'Znalezione liczby: 1\nSuma: 5\nŚrednia: 5\nNajmniejsza: 5\nNajwiększa: 5\nPominięte (to nie liczby): 3'
   );
   assert.equal(
-    run('column_totals', '12,5%\n€ 3,50\n1 234,50 PLN\n-1,5 zł\n(5)', { column: '1', has_header: false, delimiter: 'Tab' }).split('\n')[1],
-    'Sum: 1249'
+    run('column_totals', '12,5%\n€ 3,50\n1 234,50 PLN\n-1,5 zł\n(5)', { column: '1', has_header: false, delimiter: 'Tabulator' }).split('\n')[1],
+    'Suma: 1249'
   );
   assert.equal(
-    run('sort_by_column', 'zed@x.pl\nann2@x.pl\nbob@x.pl', { column: '1', has_header: false, delimiter: 'Tab' }),
+    run('sort_by_column', 'zed@x.pl\nann2@x.pl\nbob@x.pl', { column: '1', has_header: false, delimiter: 'Tabulator' }),
     'ann2@x.pl\nbob@x.pl\nzed@x.pl'
   );
 });
@@ -462,28 +462,28 @@ test('remove html copes with whole pages, tables and awkward tags', () => {
 
 test('links inside Polish quotation marks are extracted cleanly', () => {
   assert.equal(
-    run('extract_matches', 'Zobacz „https://x.pl/a” oraz «https://y.pl/b» i https://z.pl/q…', { what: 'Links (URLs)' }),
+    run('extract_matches', 'Zobacz „https://x.pl/a” oraz «https://y.pl/b» i https://z.pl/q…', { what: 'Linki (adresy stron)' }),
     'https://x.pl/a\nhttps://y.pl/b\nhttps://z.pl/q'
   );
 });
 
 test('a plain column of values is not mistaken for a table', async () => {
   const { detectDelimiter } = await import('./ops/data.js');
-  assert.throws(() => detectDelimiter(['12,5', '8', '1 234,00']), /separated/);
+  assert.throws(() => detectDelimiter(['12,5', '8', '1 234,00']), /oddzielone/);
   assert.equal(detectDelimiter(['name,note', 'Anna,"likes tea, coffee"', 'Jan,x']), ',');
   assert.equal(detectDelimiter(['a;b,c', 'd;e', 'f;g,h,i']), ';');
   assert.equal(detectDelimiter(['a\tb c', 'd\te f']), '\t');
-  assert.equal(run('column_totals', '12,5\n8\n1 234,00', { has_header: false }).split('\n')[1], 'Sum: 1254.5');
-  assert.equal(run('column_totals', 'price\n12,5\n8').split('\n')[1], 'Sum: 20.5');
+  assert.equal(run('column_totals', '12,5\n8\n1 234,00', { has_header: false }).split('\n')[1], 'Suma: 1254.5');
+  assert.equal(run('column_totals', 'price\n12,5\n8').split('\n')[1], 'Suma: 20.5');
   assert.equal(run('count_by_column', 'Kraków\nGdańsk\nkraków', { has_header: false }), 'Kraków\t2\nGdańsk\t1');
   assert.equal(run('sort_by_column', '10\n9\n100', { has_header: false }), '9\n10\n100');
   assert.equal(run('dedupe_by_column', 'a\nA\nb', { has_header: false }), 'a\nb');
-  assert.throws(() => run('extract_column', 'abc\ndef', { columns: '2' }), /separated/);
+  assert.throws(() => run('extract_column', 'abc\ndef', { columns: '2' }), /oddzielone/);
 });
 
 test('a first row that is a number is data, not a header', () => {
-  assert.equal(run('column_totals', '12,5\n8\n1 234,00').split('\n')[1], 'Sum: 1254.5');
-  assert.equal(run('column_totals', 'price\n12,5\n8').split('\n')[0], 'Numbers found: 2');
+  assert.equal(run('column_totals', '12,5\n8\n1 234,00').split('\n')[1], 'Suma: 1254.5');
+  assert.equal(run('column_totals', 'price\n12,5\n8').split('\n')[0], 'Znalezione liczby: 2');
   assert.equal(run('sort_by_column', '10\n9\n100'), '9\n10\n100');
   assert.equal(run('sort_by_column', 'amount\n10\n9'), 'amount\n9\n10');
   assert.equal(run('sort_by_column', 'b\na\nc'), 'b\na\nc');
@@ -493,35 +493,40 @@ test('fourth review: title lines and numeric headers', async () => {
   const { detectDelimiter } = await import('./ops/data.js');
   assert.equal(detectDelimiter(['Report', 'a,b,c', '1,2,3', '4,5,6']), ',');
   assert.equal(detectDelimiter(['a,b,c', '1,2,3', '4,5,6', 'Total']), ',');
-  assert.throws(() => detectDelimiter(['12,5', '8', '3,10', '7']), /separated/);
+  assert.throws(() => detectDelimiter(['12,5', '8', '3,10', '7']), /oddzielone/);
   assert.equal(
     run('sort_by_column', '2023;2024;2025\n5;3;1\n2;9;9', { column: '2' }),
     '2023;2024;2025\n5;3;1\n2;9;9'
   );
-  assert.equal(run('column_totals', '2023;2024\n5;3\n2;9', { column: '2' }).split('\n')[1], 'Sum: 12');
-  assert.equal(run('column_totals', '12,5\n8').split('\n')[1], 'Sum: 20.5');
+  assert.equal(run('column_totals', '2023;2024\n5;3\n2;9', { column: '2' }).split('\n')[1], 'Suma: 12');
+  assert.equal(run('column_totals', '12,5\n8').split('\n')[1], 'Suma: 20.5');
 });
 
 test('filter by column', () => {
   const csv = 'name;city;amount\nAnna;Kraków;120,50\nJan;Gdańsk;80\nOla;kraków;\n\nEwa;Nowy Kraków;1 000\n';
   const filter = (params) => run('filter_by_column', csv, { column: '2', ...params });
   assert.equal(filter({ value: 'kraków' }), 'name;city;amount\nAnna;Kraków;120,50\nOla;kraków;\nEwa;Nowy Kraków;1 000\n');
-  assert.equal(filter({ condition: 'is exactly', value: 'kraków' }), 'name;city;amount\nAnna;Kraków;120,50\nOla;kraków;\n');
-  assert.equal(filter({ condition: 'does not contain', value: 'kraków' }), 'name;city;amount\nJan;Gdańsk;80\n');
-  assert.equal(filter({ column: '3', condition: 'is greater than', value: '100' }), 'name;city;amount\nAnna;Kraków;120,50\nEwa;Nowy Kraków;1 000\n');
-  assert.equal(filter({ column: '3', condition: 'is less than', value: '100,5' }), 'name;city;amount\nJan;Gdańsk;80\n');
-  assert.equal(filter({ column: '3', condition: 'is empty' }), 'name;city;amount\nOla;kraków;\n');
-  assert.equal(filter({ column: '3', condition: 'is not empty', has_header: false }).split('\n').length, 5);
-  assert.throws(() => filter({ condition: 'is greater than', value: 'abc' }), /number/);
-  assert.throws(() => filter({ value: '' }), /Type the text/);
+  assert.equal(filter({ condition: 'jest dokładnie', value: 'kraków' }), 'name;city;amount\nAnna;Kraków;120,50\nOla;kraków;\n');
+  assert.equal(filter({ condition: 'nie zawiera', value: 'kraków' }), 'name;city;amount\nJan;Gdańsk;80\n');
+  assert.equal(filter({ column: '3', condition: 'jest większa niż', value: '100' }), 'name;city;amount\nAnna;Kraków;120,50\nEwa;Nowy Kraków;1 000\n');
+  assert.equal(filter({ column: '3', condition: 'jest mniejsza niż', value: '100,5' }), 'name;city;amount\nJan;Gdańsk;80\n');
+  assert.equal(filter({ column: '3', condition: 'jest pusta' }), 'name;city;amount\nOla;kraków;\n');
+  assert.equal(filter({ column: '3', condition: 'nie jest pusta', has_header: false }).split('\n').length, 5);
+  assert.throws(() => filter({ condition: 'jest większa niż', value: 'abc' }), /liczb/);
+  assert.throws(() => filter({ value: '' }), /Wpisz tekst/);
 });
 
 test('filter by column: the typed value does not change how the column is read', () => {
   const greater = (rows, value) =>
-    run('filter_by_column', rows.join('\n'), { column: '1', condition: 'is greater than', value, has_header: false, delimiter: 'Semicolon (;)' });
+    run('filter_by_column', rows.join('\n'), { column: '1', condition: 'jest większa niż', value, has_header: false, delimiter: 'Średnik (;)' });
   assert.equal(greater(['2,5;x', '3,5;x', '0,5;x'], '1.5'), '2,5;x\n3,5;x');
   assert.equal(greater(['1.234,50;x', '0,5;x'], '1.5'), '1.234,50;x');
   assert.equal(greater(['2.5;x', '0.5;x'], '1,5'), '2.5;x');
-  assert.equal(run('filter_by_column', 'a\n\nb', { condition: 'is empty', has_header: false }), '');
-  assert.equal(run('filter_by_column', 'a;1\n\nb;', { column: '2', condition: 'is empty', has_header: false }), 'b;');
+  assert.equal(run('filter_by_column', 'a\n\nb', { condition: 'jest pusta', has_header: false }), '');
+  assert.equal(run('filter_by_column', 'a;1\n\nb;', { column: '2', condition: 'jest pusta', has_header: false }), 'b;');
+});
+
+test('options saved under their old English names still work', () => {
+  assert.equal(runOperation('keep_lines', 'a\nb\nc', { mode: 'Keep the last lines', count: '1' }), 'c');
+  assert.equal(runOperation('extract_matches', 'a 12 b', { what: 'Numbers' }), '12');
 });

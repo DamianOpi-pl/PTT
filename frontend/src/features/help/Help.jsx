@@ -18,7 +18,7 @@ function OpCard({ operation, example }) {
     <div className="op-card">
       <div className="op-card-header">
         <h3 className="op-name">
-          <Link to={`/?tool=${operation.name}`} title="Open this tool">
+          <Link to={`/?tool=${operation.name}`} title="Otwórz to narzędzie">
             {operation.label} →
           </Link>
         </h3>
@@ -26,17 +26,17 @@ function OpCard({ operation, example }) {
       </div>
       <div className="op-examples">
         <div className="op-example">
-          <p className="op-example-label">Before</p>
+          <p className="op-example-label">Przed</p>
           <pre>{example.input}</pre>
         </div>
         <div className="op-example">
-          <p className="op-example-label">After</p>
+          <p className="op-example-label">Po</p>
           <pre>{example.output}</pre>
         </div>
       </div>
       {options && (
         <div className="op-params">
-          <span className="op-params-label">Options:</span> {options}
+          <span className="op-params-label">Opcje:</span> {options}
         </div>
       )}
     </div>
@@ -47,10 +47,10 @@ export default function Help() {
   return (
     <PageLayout>
       <div className="help-page">
-        <h1>What can I do here?</h1>
+        <h1>Co mogę tutaj zrobić?</h1>
         <p className="help-subtitle">
-          {OPERATIONS.length} tools in {CATEGORIES.length} groups. Paste your text or drop a file, pick a tool,
-          and the result appears right away. Everything happens in your browser — your text is not sent anywhere.
+          Narzędzi: {OPERATIONS.length}, w {CATEGORIES.length} grupach. Wklej tekst albo upuść plik, wybierz narzędzie,
+          a wynik pojawi się od razu. Wszystko dzieje się w Twojej przeglądarce — Twój tekst nie jest nigdzie wysyłany.
         </p>
         {CATEGORIES.map((category) => (
           <section key={category.name} className="help-category">

@@ -34,7 +34,7 @@ export default function Register() {
     setError('');
 
     if (formData.password !== formData.password2) {
-      setError('Passwords do not match');
+      setError('Hasła nie są takie same');
       return;
     }
 
@@ -52,7 +52,7 @@ export default function Register() {
           .join('\n');
         setError(messages);
       } else {
-        setError('Registration failed. Please try again.');
+        setError('Rejestracja nie powiodła się. Spróbuj ponownie.');
       }
     } finally {
       setLoading(false);
@@ -63,14 +63,14 @@ export default function Register() {
     <PageLayout>
     <div className="auth-container">
       <div className="auth-card">
-        <h1>Register</h1>
-        <p className="auth-subtitle">Create your PTT account</p>
+        <h1>Rejestracja</h1>
+        <p className="auth-subtitle">Załóż konto w PTT</p>
 
         {error && <div className="error-message" style={{ whiteSpace: 'pre-line' }}>{error}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label htmlFor="username">Username *</label>
+            <label htmlFor="username">Nazwa użytkownika *</label>
             <input
               type="text"
               id="username"
@@ -83,7 +83,7 @@ export default function Register() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="email">Email *</label>
+            <label htmlFor="email">E-mail *</label>
             <input
               type="email"
               id="email"
@@ -97,7 +97,7 @@ export default function Register() {
 
           <div className="form-row">
             <div className="form-group">
-              <label htmlFor="first_name">First Name</label>
+              <label htmlFor="first_name">Imię</label>
               <input
                 type="text"
                 id="first_name"
@@ -109,7 +109,7 @@ export default function Register() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="last_name">Last Name</label>
+              <label htmlFor="last_name">Nazwisko</label>
               <input
                 type="text"
                 id="last_name"
@@ -122,7 +122,7 @@ export default function Register() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="password">Password *</label>
+            <label htmlFor="password">Hasło *</label>
             <input
               type="password"
               id="password"
@@ -135,7 +135,7 @@ export default function Register() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="password2">Confirm Password *</label>
+            <label htmlFor="password2">Powtórz hasło *</label>
             <input
               type="password"
               id="password2"
@@ -148,12 +148,12 @@ export default function Register() {
           </div>
 
           <button type="submit" className="btn-primary" disabled={loading}>
-            {loading ? 'Creating account...' : 'Register'}
+            {loading ? 'Zakładanie konta…' : 'Załóż konto'}
           </button>
         </form>
 
         <p className="auth-footer">
-          Already have an account? <Link to="/login">Login here</Link>
+          Masz już konto? <Link to="/login">Zaloguj się tutaj</Link>
         </p>
       </div>
     </div>

@@ -25,7 +25,7 @@ export default function Login() {
       await login(username, password);
       navigate('/');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Login failed. Please check your credentials.');
+      setError(err.response?.data?.detail || 'Logowanie nie powiodło się. Sprawdź nazwę użytkownika i hasło.');
     } finally {
       setLoading(false);
     }
@@ -35,14 +35,14 @@ export default function Login() {
     <PageLayout>
     <div className="auth-container">
       <div className="auth-card">
-        <h1>Login</h1>
-        <p className="auth-subtitle">Welcome back to PTT</p>
+        <h1>Logowanie</h1>
+        <p className="auth-subtitle">Witaj ponownie w PTT</p>
 
         {error && <div className="error-message">{error}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label htmlFor="username">Username</label>
+            <label htmlFor="username">Nazwa użytkownika</label>
             <input
               type="text"
               id="username"
@@ -54,7 +54,7 @@ export default function Login() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">Hasło</label>
             <input
               type="password"
               id="password"
@@ -66,12 +66,12 @@ export default function Login() {
           </div>
 
           <button type="submit" className="btn-primary" disabled={loading}>
-            {loading ? 'Logging in...' : 'Login'}
+            {loading ? 'Logowanie…' : 'Zaloguj'}
           </button>
         </form>
 
         <p className="auth-footer">
-          Don't have an account? <Link to="/register">Register here</Link>
+          Nie masz konta? <Link to="/register">Załóż je tutaj</Link>
         </p>
       </div>
     </div>

@@ -9,8 +9,9 @@ import { TEXT_OPERATIONS } from './ops/text.js';
 import { FORMAT_OPERATIONS } from './ops/format.js';
 import { DATA_OPERATIONS } from './ops/data.js';
 import { ENCODING_OPERATIONS } from './ops/encoding.js';
+import { LEGACY_CHOICES } from './legacyChoices.js';
 
-export const CATEGORY_ORDER = ['Lines', 'Text', 'Data', 'Format', 'Encoding'];
+export const CATEGORY_ORDER = ['Linie', 'Tekst', 'Tabele i dane', 'Wielkość liter', 'Kodowanie'];
 
 export const OPERATIONS = [
   ...LINE_OPERATIONS,
@@ -32,7 +33,10 @@ function resolveValue(param, raw) {
     return typeof raw === 'boolean' ? raw : Boolean(param.default);
   }
   if (param.type === 'choice') {
-    return param.choices.includes(raw) ? raw : param.default;
+    if (param.choices.includes(raw)) return raw;
+    // Entries saved to history before the interface was translated still use the English names.
+    const translated = LEGACY_CHOICES[raw];
+    return param.choices.includes(translated) ? translated : param.default;
   }
   return raw === undefined || raw === null ? String(param.default ?? '') : String(raw);
 }
@@ -53,14 +57,14 @@ export function missingRequired(operation, rawParams = {}) {
 export function runOperation(name, text, rawParams = {}) {
   const operation = getOperation(name);
   if (!operation) {
-    throw new OperationError(`Unknown operation: ${name}`);
+    throw new OperationError(`Nieznane narzędzie: ${name}`);
   }
   if (typeof text !== 'string') {
-    throw new OperationError('The input must be text.');
+    throw new OperationError('Dane wejściowe muszą być tekstem.');
   }
   const missing = missingRequired(operation, rawParams);
   if (missing.length > 0) {
-    throw new OperationError(`Please fill in: ${missing.map((param) => param.description).join(', ')}`);
+    throw new OperationError(`Uzupełnij: ${missing.map((param) => param.description).join(', ')}`);
   }
   return operation.run(text, resolveParams(operation, rawParams));
 }

@@ -3,7 +3,7 @@
  */
 import { OperationError, mapLines } from '../textUtils.js';
 
-const CATEGORY = 'Encoding';
+const CATEGORY = 'Kodowanie';
 const CHUNK = 0x8000;
 const BASE64_RE = /^[A-Za-z0-9+/]*={0,2}$/;
 const PERCENT_RUN_RE = /(?:%[0-9A-Fa-f]{2})+/g;
@@ -52,19 +52,19 @@ function percentDecode(text) {
 
 const base64Encode = {
   name: 'base64_encode',
-  label: 'BASE64 ENCODE',
+  label: 'ZAKODUJ BASE64',
   category: CATEGORY,
-  description: 'Converts text to Base64, a format used to send data safely through systems that only accept plain letters.',
+  description: 'Zamienia tekst na Base64 — format używany do bezpiecznego przesyłania danych przez systemy, które przyjmują tylko zwykłe litery.',
   keywords: ['b64', 'encode'],
   parameters: [
     {
       name: 'url_safe',
       type: 'boolean',
       default: false,
-      description: 'Web-address-safe version (uses - and _ instead of + and /)',
+      description: 'Wersja bezpieczna dla adresów stron (używa - i _ zamiast + i /)',
     },
   ],
-  example: { input: 'Hello, World!' },
+  example: { input: 'Witaj, Świecie!' },
   run: (text, p) => {
     const encoded = btoa(bytesToBinary(new TextEncoder().encode(text)));
     return p.url_safe ? encoded.replaceAll('+', '-').replaceAll('/', '_') : encoded;
@@ -73,9 +73,9 @@ const base64Encode = {
 
 const base64Decode = {
   name: 'base64_decode',
-  label: 'BASE64 DECODE',
+  label: 'ODKODUJ BASE64',
   category: CATEGORY,
-  description: 'Turns Base64 back into readable text.',
+  description: 'Zamienia Base64 z powrotem na czytelny tekst.',
   keywords: ['b64', 'decode'],
   parameters: [],
   example: { input: 'SGVsbG8sIFdvcmxkIQ==' },
@@ -83,17 +83,17 @@ const base64Decode = {
     const compact = text.replace(/\s+/g, '').replaceAll('-', '+').replaceAll('_', '/');
     if (compact === '') return '';
     if (!BASE64_RE.test(compact)) {
-      throw new OperationError('This does not look like Base64: it contains characters Base64 never uses.');
+      throw new OperationError('To nie wygląda na Base64: tekst zawiera znaki, których Base64 nigdy nie używa.');
     }
     const unpadded = compact.replace(/=+$/, '');
     if (unpadded.length % 4 === 1) {
-      throw new OperationError('This Base64 text is incomplete — a part seems to be missing.');
+      throw new OperationError('Ten tekst Base64 jest niekompletny — wygląda na to, że brakuje jego części.');
     }
     const bytes = binaryToBytes(atob(unpadded.padEnd(Math.ceil(unpadded.length / 4) * 4, '=')));
     try {
       return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     } catch {
-      throw new OperationError('This Base64 holds a file (binary data), not text, so it cannot be shown here.');
+      throw new OperationError('Ten Base64 zawiera plik (dane binarne), a nie tekst, więc nie da się go tu pokazać.');
     }
   },
 };
@@ -102,25 +102,25 @@ const EACH_LINE_PARAM = {
   name: 'each_line',
   type: 'boolean',
   default: true,
-  description: 'Handle each line separately (keeps line breaks)',
+  description: 'Każdą linię traktuj osobno (zachowuje podział na linie)',
 };
 
 const urlEncode = {
   name: 'url_encode',
-  label: 'URL ENCODE',
+  label: 'ZAKODUJ ADRES URL',
   category: CATEGORY,
-  description: 'Makes text safe to put inside a web address (spaces become %20, and so on).',
+  description: 'Sprawia, że tekst można bezpiecznie wstawić do adresu strony (spacje stają się %20 itd.).',
   keywords: ['percent', 'escape', 'query string', 'link'],
   parameters: [
     {
       name: 'safe_chars',
       type: 'string',
       default: '',
-      description: 'Characters to leave unchanged, e.g. /:',
+      description: 'Znaki, których nie zmieniać, np. /:',
     },
     EACH_LINE_PARAM,
   ],
-  example: { input: 'hello world & more' },
+  example: { input: 'witaj świecie & reszta' },
   run: (text, p) =>
     p.each_line
       ? mapLines(text, (lines) => lines.map((line) => percentEncode(line, p.safe_chars)))
@@ -129,19 +129,19 @@ const urlEncode = {
 
 const urlDecode = {
   name: 'url_decode',
-  label: 'URL DECODE',
+  label: 'ODKODUJ ADRES URL',
   category: CATEGORY,
-  description: 'Turns %20-style codes from a web address back into readable text.',
+  description: 'Zamienia kody typu %20 z adresu strony z powrotem na czytelny tekst.',
   keywords: ['percent', 'unescape', 'query string', 'link'],
   parameters: [
     {
       name: 'plus_as_space',
       type: 'boolean',
       default: false,
-      description: 'Treat + as a space (used in form data and search links)',
+      description: 'Traktuj + jako spację (tak jest w danych z formularzy i linkach wyszukiwania)',
     },
   ],
-  example: { input: 'hello%20world%20%26%20more' },
+  example: { input: 'witaj%20%C5%9Bwiecie%20%26%20reszta' },
   run: (text, p) => percentDecode(p.plus_as_space ? text.replaceAll('+', ' ') : text),
 };
 

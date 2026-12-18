@@ -12,8 +12,8 @@ import {
 import { uniqueLines } from './lines.js';
 import { stripHtml } from './html.js';
 
-const CATEGORY = 'Text';
-const ESCAPE_HINT = 'Use \\n for a new line and \\t for a tab';
+const CATEGORY = 'Tekst';
+const ESCAPE_HINT = 'Wpisz \\n, aby wstawić nową linię, a \\t — tabulator';
 const WORD_START = '(?<![\\p{L}\\p{N}_])';
 const WORD_END = '(?![\\p{L}\\p{N}_])';
 // The same idea for patterns that only compile without Unicode mode (where \p{L} is unavailable).
@@ -33,10 +33,10 @@ const NO_DECOMPOSITION_RE = new RegExp(`[${Object.keys(NO_DECOMPOSITION).join(''
 
 const EXTRACT_PATTERNS = {
   // The lookbehind stops the search restarting inside a long run of letters (keeps it fast).
-  'Email addresses': /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}/gu,
-  'Links (URLs)': /\b(?:https?:\/\/|www\.)[^\s<>"'`„“”‘’«»‹›]+/gi,
-  Numbers: /(?<![\p{L}\p{N}_])-?\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*/gu,
-  'IP addresses': /\b(?:\d{1,3}\.){3}\d{1,3}\b/g,
+  'Adresy e-mail': /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}/gu,
+  'Linki (adresy stron)': /\b(?:https?:\/\/|www\.)[^\s<>"'`„“”‘’«»‹›]+/gi,
+  Liczby: /(?<![\p{L}\p{N}_])-?\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*/gu,
+  'Adresy IP': /\b(?:\d{1,3}\.){3}\d{1,3}\b/g,
 };
 const TRAILING_PUNCTUATION_RE = /[.,;:!?\]}…]+$/;
 // 1,234,567.89 or 1.234.567,89: separators that group thousands
@@ -61,11 +61,11 @@ function splitNumberRun(run) {
 }
 
 const EXTRACT_CLEANUP = {
-  'Links (URLs)': (found) => found.map(trimLink).filter(Boolean),
-  Numbers: (found) => found.flatMap(splitNumberRun),
+  'Linki (adresy stron)': (found) => found.map(trimLink).filter(Boolean),
+  Liczby: (found) => found.flatMap(splitNumberRun),
 };
 // Upper/lower case matters in links and is irrelevant in e-mail addresses.
-const CASE_INSENSITIVE_KINDS = new Set(['Email addresses']);
+const CASE_INSENSITIVE_KINDS = new Set(['Adresy e-mail']);
 
 function buildFindPattern(p) {
   const typed = p.use_regex ? p.find : escapeRegExp(decodeEscapes(p.find));
@@ -79,7 +79,7 @@ function buildFindPattern(p) {
     try {
       return new RegExp(wrap(PLAIN_WORD_START, PLAIN_WORD_END), flags);
     } catch (error) {
-      throw new OperationError(`The pattern is not valid: ${error.message}`);
+      throw new OperationError(`Wzorzec jest niepoprawny: ${error.message}`);
     }
   }
 }
@@ -92,34 +92,34 @@ function lineContains(line, needle, caseSensitive) {
 
 const findReplace = {
   name: 'find_replace',
-  label: 'FIND & REPLACE',
+  label: 'ZNAJDŹ I ZAMIEŃ',
   category: CATEGORY,
-  description: 'Replaces every occurrence of one piece of text with another.',
+  description: 'Zamienia każde wystąpienie jednego fragmentu tekstu na inny.',
   keywords: ['substitute', 'swap', 'change', 'search', 'regex', 'delete text'],
   parameters: [
-    { name: 'find', type: 'string', required: true, description: 'Text to find', hint: ESCAPE_HINT },
+    { name: 'find', type: 'string', required: true, description: 'Szukany tekst', hint: ESCAPE_HINT },
     {
       name: 'replace',
       type: 'string',
       default: '',
-      description: 'Replace with (leave empty to delete)',
+      description: 'Zamień na (zostaw puste, aby usunąć)',
       hint: ESCAPE_HINT,
     },
     {
       name: 'case_sensitive',
       type: 'boolean',
       default: true,
-      description: 'Match upper/lower case exactly',
+      description: 'Rozróżniaj wielkie i małe litery',
     },
-    { name: 'whole_word', type: 'boolean', default: false, description: 'Whole words only' },
+    { name: 'whole_word', type: 'boolean', default: false, description: 'Tylko całe wyrazy' },
     {
       name: 'use_regex',
       type: 'boolean',
       default: false,
-      description: 'Advanced: treat "find" as a regular expression ($1 inserts a group)',
+      description: 'Zaawansowane: traktuj szukany tekst jako wyrażenie regularne ($1 wstawia grupę)',
     },
   ],
-  example: { input: 'I like cats. Cats are great.', params: { find: 'cats', replace: 'dogs', case_sensitive: false } },
+  example: { input: 'Lubię koty. Koty są super.', params: { find: 'koty', replace: 'psy', case_sensitive: false } },
   run: (text, p) => {
     const pattern = buildFindPattern(p);
     const replacement = decodeEscapes(p.replace);
@@ -131,30 +131,30 @@ const findReplace = {
 
 const filterLines = {
   name: 'filter_lines',
-  label: 'FILTER KEYWORDS',
+  label: 'FILTRUJ PO SŁOWACH',
   category: CATEGORY,
-  description: 'Keeps only the lines that contain one (or all) of your keywords.',
+  description: 'Zostawia tylko linie zawierające jedno (albo wszystkie) z podanych słów.',
   keywords: ['keep lines', 'search', 'grep', 'matching', 'contains any'],
   parameters: [
     {
       name: 'keywords',
       type: 'string',
       required: true,
-      description: 'Keywords, separated by commas',
+      description: 'Słowa kluczowe, oddzielone przecinkami',
     },
-    { name: 'case_sensitive', type: 'boolean', default: false, description: 'Match upper/lower case exactly' },
+    { name: 'case_sensitive', type: 'boolean', default: false, description: 'Rozróżniaj wielkie i małe litery' },
     {
       name: 'match_all',
       type: 'boolean',
       default: false,
-      description: 'A line must contain all keywords (otherwise any one is enough)',
+      description: 'Linia musi zawierać wszystkie słowa (inaczej wystarczy jedno)',
     },
   ],
-  example: { input: 'red apple\ngreen pear\nred cherry\nyellow banana', params: { keywords: 'red, banana' } },
+  example: { input: 'czerwone jabłko\nzielona gruszka\nczerwona wiśnia\nżółty banan', params: { keywords: 'czerwon, banan' } },
   run: (text, p) => {
     const keywords = p.keywords.split(',').map((k) => k.trim()).filter(Boolean);
     if (keywords.length === 0) {
-      throw new OperationError('Type at least one keyword.');
+      throw new OperationError('Wpisz co najmniej jedno słowo kluczowe.');
     }
     const test = (line) => (keyword) => lineContains(line, keyword, p.case_sensitive);
     return mapLines(text, (lines) =>
@@ -165,21 +165,21 @@ const filterLines = {
 
 const filterContains = {
   name: 'filter_contains',
-  label: 'ROW FILTER',
+  label: 'FILTRUJ LINIE',
   category: CATEGORY,
-  description: 'Keeps the lines that contain your text — or removes them, if you prefer.',
+  description: 'Zostawia linie zawierające podany tekst — albo je usuwa, jeśli wolisz.',
   keywords: ['remove lines containing', 'delete rows', 'exclude', 'keep rows', 'grep'],
   parameters: [
-    { name: 'search_text', type: 'string', required: true, description: 'Text to look for' },
+    { name: 'search_text', type: 'string', required: true, description: 'Szukany tekst' },
     {
       name: 'invert',
       type: 'boolean',
       default: false,
-      description: 'Remove matching lines instead of keeping them',
+      description: 'Usuń pasujące linie, zamiast je zostawiać',
     },
-    { name: 'case_sensitive', type: 'boolean', default: false, description: 'Match upper/lower case exactly' },
+    { name: 'case_sensitive', type: 'boolean', default: false, description: 'Rozróżniaj wielkie i małe litery' },
   ],
-  example: { input: 'order 1 - paid\norder 2 - cancelled\norder 3 - paid', params: { search_text: 'cancelled', invert: true } },
+  example: { input: 'zamówienie 1 - opłacone\nzamówienie 2 - anulowane\nzamówienie 3 - opłacone', params: { search_text: 'anulowane', invert: true } },
   run: (text, p) =>
     mapLines(text, (lines) =>
       lines.filter((line) => lineContains(line, p.search_text, p.case_sensitive) !== p.invert)
@@ -187,42 +187,42 @@ const filterContains = {
 };
 
 const TRIMMERS = {
-  both: (line) => line.trim(),
-  left: (line) => line.trimStart(),
-  right: (line) => line.trimEnd(),
+  'z obu stron': (line) => line.trim(),
+  'z lewej': (line) => line.trimStart(),
+  'z prawej': (line) => line.trimEnd(),
 };
 
 const trimLines = {
   name: 'trim_lines',
-  label: 'TRIM SPACES',
+  label: 'PRZYTNIJ SPACJE',
   category: CATEGORY,
-  description: 'Removes spaces and tabs from the beginning and end of every line.',
+  description: 'Usuwa spacje i tabulatory z początku i końca każdej linii.',
   keywords: ['whitespace', 'strip', 'leading', 'trailing', 'indent'],
   parameters: [
     {
       name: 'trim_type',
       type: 'choice',
-      choices: ['both', 'left', 'right'],
-      default: 'both',
-      description: 'Which side to clean',
+      choices: Object.keys(TRIMMERS),
+      default: 'z obu stron',
+      description: 'Z której strony przyciąć',
     },
   ],
-  example: { input: '   apple  \n\tbanana\n  cherry   ' },
-  run: (text, p) => mapLines(text, (lines) => lines.map(TRIMMERS[p.trim_type] ?? TRIMMERS.both)),
+  example: { input: '   jabłko  \n\tbanan\n  wiśnia   ' },
+  run: (text, p) => mapLines(text, (lines) => lines.map(TRIMMERS[p.trim_type] ?? TRIMMERS['z obu stron'])),
 };
 
 const addPrefixSuffix = {
   name: 'add_prefix_suffix',
-  label: 'PREFIX / SUFFIX',
+  label: 'DODAJ NA POCZĄTKU / KOŃCU',
   category: CATEGORY,
-  description: 'Adds the same text before and/or after every line.',
+  description: 'Dodaje ten sam tekst przed każdą linią i/lub po niej.',
   keywords: ['prepend', 'append', 'wrap', 'add to each line', 'bullet', 'quote'],
   parameters: [
-    { name: 'prefix', type: 'string', default: '', description: 'Text to add before each line' },
-    { name: 'suffix', type: 'string', default: '', description: 'Text to add after each line' },
-    { name: 'skip_empty', type: 'boolean', default: true, description: 'Leave empty lines alone' },
+    { name: 'prefix', type: 'string', default: '', description: 'Tekst dodawany przed każdą linią' },
+    { name: 'suffix', type: 'string', default: '', description: 'Tekst dodawany po każdej linii' },
+    { name: 'skip_empty', type: 'boolean', default: true, description: 'Nie zmieniaj pustych linii' },
   ],
-  example: { input: 'apple\nbanana\ncherry', params: { prefix: '- ', suffix: ';' } },
+  example: { input: 'jabłko\nbanan\nwiśnia', params: { prefix: '- ', suffix: ';' } },
   run: (text, p) => {
     const prefix = decodeEscapes(p.prefix);
     const suffix = decodeEscapes(p.suffix);
@@ -238,19 +238,19 @@ function collapseBlankLines(lines) {
 
 const cleanWhitespace = {
   name: 'clean_whitespace',
-  label: 'CLEAN UP TEXT',
+  label: 'WYCZYŚĆ TEKST',
   category: CATEGORY,
   description:
-    'Tidies text copied from PDFs, e-mails or Word: removes double spaces, invisible characters and extra blank lines.',
+    'Porządkuje tekst skopiowany z PDF-a, e-maila lub Worda: usuwa podwójne spacje, niewidoczne znaki i nadmiarowe puste linie.',
   keywords: ['pdf', 'word', 'messy', 'double spaces', 'invisible', 'nbsp', 'zero width', 'tidy', 'normalize'],
   parameters: [
-    { name: 'collapse_spaces', type: 'boolean', default: true, description: 'Turn several spaces/tabs into one space' },
-    { name: 'trim_lines', type: 'boolean', default: true, description: 'Remove spaces at line starts and ends' },
-    { name: 'remove_invisible', type: 'boolean', default: true, description: 'Remove invisible characters and odd spaces' },
-    { name: 'collapse_blank_lines', type: 'boolean', default: true, description: 'Keep at most one empty line in a row' },
-    { name: 'straighten_quotes', type: 'boolean', default: false, description: 'Change curly quotes “ ” ‘ ’ to straight ones' },
+    { name: 'collapse_spaces', type: 'boolean', default: true, description: 'Zamień kilka spacji/tabulatorów na jedną spację' },
+    { name: 'trim_lines', type: 'boolean', default: true, description: 'Usuń spacje na początku i końcu linii' },
+    { name: 'remove_invisible', type: 'boolean', default: true, description: 'Usuń niewidoczne znaki i nietypowe spacje' },
+    { name: 'collapse_blank_lines', type: 'boolean', default: true, description: 'Zostaw najwyżej jedną pustą linię z rzędu' },
+    { name: 'straighten_quotes', type: 'boolean', default: false, description: 'Zamień cudzysłowy drukarskie „ ” ‘ ’ na proste' },
   ],
-  example: { input: 'Hello   world\u00A0!  \n\n\n\n  Second\u200B   line  ' },
+  example: { input: 'Witaj   świecie\u00A0!  \n\n\n\n  Druga\u200B   linia  ' },
   run: (text, p) => {
     const visible = p.remove_invisible
       ? text.replace(INVISIBLE_RE, '').replace(ODD_SPACES_RE, ' ')
@@ -268,9 +268,9 @@ const cleanWhitespace = {
 
 const removeDiacritics = {
   name: 'remove_diacritics',
-  label: 'REMOVE ACCENTS',
+  label: 'USUŃ POLSKIE ZNAKI',
   category: CATEGORY,
-  description: 'Replaces accented letters with plain ones: ą → a, ł → l, é → e, ü → u.',
+  description: 'Zamienia litery ze znakami diakrytycznymi na zwykłe: ą → a, ł → l, é → e, ü → u.',
   keywords: ['diacritics', 'polish characters', 'polskie znaki', 'ascii', 'ogonki', 'umlaut', 'plain letters'],
   parameters: [],
   example: { input: 'Zażółć gęślą jaźń — crème brûlée' },
@@ -284,23 +284,23 @@ const removeDiacritics = {
 
 const extractMatches = {
   name: 'extract_matches',
-  label: 'EXTRACT DATA',
+  label: 'WYCIĄGNIJ DANE',
   category: CATEGORY,
-  description: 'Pulls e-mail addresses, links or numbers out of any text and lists them one per line.',
+  description: 'Wyciąga z dowolnego tekstu adresy e-mail, linki albo liczby i wypisuje je po jednym w linii.',
   keywords: ['emails', 'e-mail', 'urls', 'links', 'numbers', 'find all', 'scrape', 'ip'],
   parameters: [
     {
       name: 'what',
       type: 'choice',
       choices: Object.keys(EXTRACT_PATTERNS),
-      default: 'Email addresses',
-      description: 'What to pull out',
+      default: 'Adresy e-mail',
+      description: 'Co wyciągnąć',
     },
-    { name: 'unique', type: 'boolean', default: true, description: 'List each item only once' },
+    { name: 'unique', type: 'boolean', default: true, description: 'Każdy element wypisz tylko raz' },
   ],
-  example: { input: 'Write to anna@example.com or jan.kowalski@firma.pl.\nCopy: anna@example.com' },
+  example: { input: 'Napisz na anna@example.com albo jan.kowalski@firma.pl.\nKopia: anna@example.com' },
   run: (text, p) => {
-    const pattern = EXTRACT_PATTERNS[p.what] ?? EXTRACT_PATTERNS['Email addresses'];
+    const pattern = EXTRACT_PATTERNS[p.what] ?? EXTRACT_PATTERNS['Adresy e-mail'];
     const cleanUp = EXTRACT_CLEANUP[p.what] ?? ((found) => found);
     const found = cleanUp(text.match(pattern) ?? []);
     const items = p.unique

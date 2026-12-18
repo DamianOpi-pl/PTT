@@ -50,34 +50,34 @@ export default function Navbar() {
           <button
             className="btn-theme-toggle"
             onClick={toggleTheme}
-            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={isDark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
+            aria-label={isDark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
           >
             {isDark ? '☀' : '☾'}
           </button>
-          <Link to="/help" className="navbar-link">Help</Link>
+          <Link to="/help" className="navbar-link">Pomoc</Link>
           {isAuthenticated ? (
             <>
               <Link to="/" className="navbar-link">
-                Transform
+                Narzędzia
               </Link>
               <Link to="/history" className="navbar-link">
-                History
+                Historia
               </Link>
               <span className="navbar-user">
-                Hello, {user?.username}
+                Cześć, {user?.username}
               </span>
               <button onClick={handleLogout} className="navbar-btn">
-                <span>Logout</span>
+                <span>Wyloguj</span>
               </button>
             </>
           ) : (
             <>
               <Link to="/login" className="navbar-link">
-                Login
+                Zaloguj
               </Link>
               <Link to="/register" className="navbar-link">
-                Register
+                Załóż konto
               </Link>
             </>
           )}

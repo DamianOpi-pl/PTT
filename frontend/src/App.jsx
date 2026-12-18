@@ -18,7 +18,7 @@ function ProtectedRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
-    return <div className="loading">Loading...</div>;
+    return <div className="loading">Wczytywanie…</div>;
   }
 
   return isAuthenticated ? children : <Navigate to="/login" />;
@@ -29,7 +29,7 @@ function PublicRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
-    return <div className="loading">Loading...</div>;
+    return <div className="loading">Wczytywanie…</div>;
   }
 
   return !isAuthenticated ? children : <Navigate to="/" />;

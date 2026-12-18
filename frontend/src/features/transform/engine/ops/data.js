@@ -4,15 +4,15 @@
 import { reformatJson } from './jsonFormat.js';
 import { OperationError, compareKey, decodeEscapes, joinLines, mapLines, splitLines } from '../textUtils.js';
 
-const CATEGORY = 'Data';
+const CATEGORY = 'Tabele i dane';
 
 const DELIMITERS = {
-  'Auto-detect': null,
-  'Comma (,)': ',',
-  'Semicolon (;)': ';',
-  Tab: '\t',
-  'Pipe (|)': '|',
-  Space: ' ',
+  'Wykryj automatycznie': null,
+  'Przecinek (,)': ',',
+  'Średnik (;)': ';',
+  Tabulator: '\t',
+  'Kreska pionowa (|)': '|',
+  Spacja: ' ',
 };
 const AUTO_CANDIDATES = ['\t', ';', ',', '|'];
 
@@ -61,7 +61,7 @@ export function detectDelimiter(lines) {
   )[0];
   if (!best) {
     throw new OperationError(
-      'Could not tell how the columns are separated. Choose the separator from the list.'
+      'Nie udało się rozpoznać, czym oddzielone są kolumny. Wybierz separator z listy.'
     );
   }
   return best.delimiter;
@@ -130,7 +130,7 @@ export function parseColumnSpec(spec) {
       return Array.from({ length: to - from + 1 }, (_, i) => from - 1 + i);
     });
   if (columns.length === 0 || columns.some(Number.isNaN)) {
-    throw new OperationError('Type the column number, for example 2, or several like 1,3 or 2-4.');
+    throw new OperationError('Wpisz numer kolumny, na przykład 2, albo kilka: 1,3 lub 2-4.');
   }
   return columns;
 }
@@ -147,7 +147,7 @@ export function formatRow(cells, delimiter) {
 function parseSingleColumn(spec) {
   const columns = parseColumnSpec(spec);
   if (columns.length !== 1) {
-    throw new OperationError('Type just one column number here, for example 2.');
+    throw new OperationError('Wpisz tutaj numer tylko jednej kolumny, na przykład 2.');
   }
   return columns[0];
 }
@@ -246,22 +246,22 @@ const DELIMITER_PARAM = {
   name: 'delimiter',
   type: 'choice',
   choices: Object.keys(DELIMITERS),
-  default: 'Auto-detect',
-  description: 'What separates the columns',
+  default: 'Wykryj automatycznie',
+  description: 'Czym oddzielone są kolumny',
 };
 
 const extractColumn = {
   name: 'extract_column',
-  label: 'PICK COLUMNS',
+  label: 'WYBIERZ KOLUMNY',
   category: CATEGORY,
   description:
-    'Takes one or more columns out of table-like text, such as a CSV export or data copied from a spreadsheet.',
+    'Wyciąga jedną lub kilka kolumn z tekstu w formie tabeli, np. z eksportu CSV albo danych skopiowanych z arkusza.',
   keywords: ['csv', 'excel', 'spreadsheet', 'table', 'cut', 'field', 'tsv', 'column'],
   parameters: [
-    { name: 'columns', type: 'string', default: '1', description: 'Column number(s)', hint: 'Examples: 2   or   1,3   or   2-4' },
+    { name: 'columns', type: 'string', default: '1', description: 'Numer(y) kolumn', hint: 'Przykłady: 2   albo   1,3   albo   2-4' },
     DELIMITER_PARAM,
   ],
-  example: { input: 'name;email;city\nAnna;anna@example.com;Kraków\nJan;jan@example.com;Gdańsk', params: { columns: '2' } },
+  example: { input: 'imię;email;miasto\nAnna;anna@example.com;Kraków\nJan;jan@example.com;Gdańsk', params: { columns: '2' } },
   run: (text, p) => {
     const columns = parseColumnSpec(p.columns);
     return mapLines(text, (lines) => {
@@ -278,10 +278,10 @@ const extractColumn = {
 
 const wrapList = {
   name: 'wrap_list',
-  label: 'LIST → QUOTED',
+  label: 'LISTA W CUDZYSŁOWACH',
   category: CATEGORY,
   description:
-    'Turns a list (one item per line) into a single quoted, comma-separated line — ready for a database query, a formula or code.',
+    'Zamienia listę (jeden element w linii) w jedną linię z elementami w cudzysłowach, po przecinku — gotową do zapytania do bazy, formuły albo kodu.',
   keywords: ['sql in', 'quotes', 'array', 'comma separated', 'excel column', 'json array', 'ids'],
   parameters: [
     {
@@ -289,10 +289,10 @@ const wrapList = {
       type: 'choice',
       choices: Object.keys(LIST_FORMATS),
       default: "'a', 'b', 'c'",
-      description: 'How the result should look',
+      description: 'Jak ma wyglądać wynik',
     },
   ],
-  example: { input: 'apple\nbanana\ncherry' },
+  example: { input: 'jabłko\nbanan\nwiśnia' },
   run: (text, p) => {
     const items = splitLines(text).lines.map((line) => line.trim()).filter(Boolean);
     const format = LIST_FORMATS[p.format] ?? LIST_FORMATS["'a', 'b', 'c'"];
@@ -302,12 +302,12 @@ const wrapList = {
 
 const alignColumns = {
   name: 'align_columns',
-  label: 'ALIGN TABLE',
+  label: 'WYRÓWNAJ TABELĘ',
   category: CATEGORY,
-  description: 'Lines up the columns of CSV-like data so it is easy to read as a table.',
+  description: 'Wyrównuje kolumny danych typu CSV, żeby dało się je wygodnie czytać jak tabelę.',
   keywords: ['csv', 'pretty table', 'columns', 'readable', 'spreadsheet', 'format table'],
   parameters: [DELIMITER_PARAM],
-  example: { input: 'name,city,age\nAnna,Kraków,31\nJan,Gdańsk,7' },
+  example: { input: 'imię,miasto,wiek\nAnna,Kraków,31\nJan,Gdańsk,7' },
   run: (text, p) => {
     const { lines, eol, trailingNewline } = splitLines(text);
     if (lines.length === 0) return '';
@@ -323,29 +323,29 @@ const alignColumns = {
 
 const formatJson = {
   name: 'format_json',
-  label: 'FORMAT JSON',
+  label: 'SFORMATUJ JSON',
   category: CATEGORY,
-  description: 'Makes JSON data easy to read (or squeezes it into one line) and tells you if it is broken.',
+  description: 'Sprawia, że dane JSON są czytelne (albo ściska je do jednej linii) i informuje, jeśli są uszkodzone.',
   keywords: ['pretty print', 'beautify', 'minify', 'validate', 'indent'],
   parameters: [
     {
       name: 'mode',
       type: 'choice',
-      choices: ['Readable (indented)', 'Compact (one line)'],
-      default: 'Readable (indented)',
-      description: 'Output style',
+      choices: ['Czytelny (z wcięciami)', 'Zwarty (jedna linia)'],
+      default: 'Czytelny (z wcięciami)',
+      description: 'Styl wyniku',
     },
   ],
-  example: { input: '{"name":"Anna","tags":["a","b"],"active":true}' },
+  example: { input: '{"imię":"Anna","tagi":["a","b"],"aktywna":true}' },
   run: (text, p) => {
     if (text.trim() === '') return '';
     const source = text.replace(BOM_RE, '');
     try {
       JSON.parse(source);
     } catch (error) {
-      throw new OperationError(`This is not valid JSON: ${error.message}`);
+      throw new OperationError(`To nie jest poprawny JSON: ${error.message}`);
     }
-    return reformatJson(source, p.mode === 'Compact (one line)');
+    return reformatJson(source, p.mode === 'Zwarty (jedna linia)');
   },
 };
 
@@ -353,29 +353,29 @@ const HEADER_PARAM = {
   name: 'has_header',
   type: 'boolean',
   default: true,
-  description: 'The first row is a header (keep it on top)',
+  description: 'Pierwszy wiersz to nagłówek (zostaw go na górze)',
 };
 
-const TARGET_DELIMITERS = ['Comma (,)', 'Semicolon (;)', 'Tab', 'Pipe (|)'];
+const TARGET_DELIMITERS = ['Przecinek (,)', 'Średnik (;)', 'Tabulator', 'Kreska pionowa (|)'];
 
 const convertDelimiter = {
   name: 'convert_delimiter',
-  label: 'CHANGE SEPARATOR',
+  label: 'ZMIEŃ SEPARATOR',
   category: CATEGORY,
   description:
-    'Changes what separates the columns, e.g. semicolons to commas. Fixes CSV files that open in a single column in Excel.',
+    'Zmienia znak oddzielający kolumny, np. średniki na przecinki. Naprawia pliki CSV, które w Excelu otwierają się w jednej kolumnie.',
   keywords: ['csv', 'excel', 'semicolon', 'comma', 'tab', 'tsv', 'one column', 'delimiter', 'convert'],
   parameters: [
-    { ...DELIMITER_PARAM, description: 'Current separator' },
+    { ...DELIMITER_PARAM, description: 'Obecny separator' },
     {
       name: 'to',
       type: 'choice',
       choices: TARGET_DELIMITERS,
-      default: 'Comma (,)',
-      description: 'New separator',
+      default: 'Przecinek (,)',
+      description: 'Nowy separator',
     },
   ],
-  example: { input: 'name;city;note\nAnna;Kraków;likes tea, coffee' },
+  example: { input: 'imię;miasto;uwagi\nAnna;Kraków;lubi herbatę, kawę' },
   run: (text, p) => {
     const target = DELIMITERS[p.to] ?? ',';
     return mapLines(text, (lines) => {
@@ -388,19 +388,19 @@ const convertDelimiter = {
 
 const dedupeByColumn = {
   name: 'dedupe_by_column',
-  label: 'UNIQUE BY COLUMN',
+  label: 'UNIKALNE PO KOLUMNIE',
   category: CATEGORY,
   description:
-    'Removes rows that repeat a value in one column — for example, keeps only one row per e-mail address.',
+    'Usuwa wiersze, w których powtarza się wartość z jednej kolumny — np. zostawia tylko jeden wiersz na adres e-mail.',
   keywords: ['csv', 'excel', 'duplicates', 'duplicate rows', 'unique', 'email', 'distinct', 'column'],
   parameters: [
-    { name: 'column', type: 'string', default: '1', description: 'Column number to compare' },
+    { name: 'column', type: 'string', default: '1', description: 'Numer porównywanej kolumny' },
     DELIMITER_PARAM,
-    { name: 'case_insensitive', type: 'boolean', default: true, description: 'Treat "A@X.PL" and "a@x.pl" as the same' },
+    { name: 'case_insensitive', type: 'boolean', default: true, description: 'Traktuj „A@X.PL” i „a@x.pl” jako to samo' },
     HEADER_PARAM,
   ],
   example: {
-    input: 'name;email\nAnna;anna@example.com\nJan;jan@example.com\nAnia;ANNA@example.com',
+    input: 'imię;email\nAnna;anna@example.com\nJan;jan@example.com\nAnia;ANNA@example.com',
     params: { column: '2' },
   },
   run: (text, p) => {
@@ -421,17 +421,17 @@ const dedupeByColumn = {
 
 const sortByColumn = {
   name: 'sort_by_column',
-  label: 'SORT BY COLUMN',
+  label: 'SORTUJ PO KOLUMNIE',
   category: CATEGORY,
-  description: 'Sorts the rows of a table by the values in one column. Numbers are sorted by value.',
+  description: 'Sortuje wiersze tabeli według wartości w jednej kolumnie. Liczby są sortowane według wartości.',
   keywords: ['csv', 'excel', 'order rows', 'table', 'ascending', 'descending', 'column'],
   parameters: [
-    { name: 'column', type: 'string', default: '1', description: 'Column number to sort by' },
+    { name: 'column', type: 'string', default: '1', description: 'Numer kolumny, według której sortować' },
     DELIMITER_PARAM,
-    { name: 'reverse', type: 'boolean', default: false, description: 'Reverse order (largest / Z first)' },
+    { name: 'reverse', type: 'boolean', default: false, description: 'Odwrotna kolejność (najpierw największe / Z)' },
     HEADER_PARAM,
   ],
-  example: { input: 'name,age\nJan,10\nAnna,9\nŻaneta,100', params: { column: '2' } },
+  example: { input: 'imię,wiek\nJan,10\nAnna,9\nŻaneta,100', params: { column: '2' } },
   run: (text, p) => {
     const index = parseSingleColumn(p.column);
     const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'accent' });
@@ -455,45 +455,45 @@ const lower = (text) => text.trim().toLowerCase();
 
 // Each condition: does it need a value, is that value a number, and the test itself.
 const COLUMN_CONDITIONS = {
-  contains: { test: (cell, value) => lower(cell).includes(lower(value)) },
-  'does not contain': { test: (cell, value) => !lower(cell).includes(lower(value)) },
-  'is exactly': { test: (cell, value) => lower(cell) === lower(value) },
-  'is not': { test: (cell, value) => lower(cell) !== lower(value) },
-  'is greater than': { numeric: true, test: (number, limit) => number !== null && number > limit },
-  'is less than': { numeric: true, test: (number, limit) => number !== null && number < limit },
-  'is empty': { noValue: true, test: (cell) => cell.trim() === '' },
-  'is not empty': { noValue: true, test: (cell) => cell.trim() !== '' },
+  zawiera: { test: (cell, value) => lower(cell).includes(lower(value)) },
+  'nie zawiera': { test: (cell, value) => !lower(cell).includes(lower(value)) },
+  'jest dokładnie': { test: (cell, value) => lower(cell) === lower(value) },
+  'jest inna niż': { test: (cell, value) => lower(cell) !== lower(value) },
+  'jest większa niż': { numeric: true, test: (number, limit) => number !== null && number > limit },
+  'jest mniejsza niż': { numeric: true, test: (number, limit) => number !== null && number < limit },
+  'jest pusta': { noValue: true, test: (cell) => cell.trim() === '' },
+  'nie jest pusta': { noValue: true, test: (cell) => cell.trim() !== '' },
 };
 
 const filterByColumn = {
   name: 'filter_by_column',
-  label: 'FILTER BY COLUMN',
+  label: 'FILTRUJ PO KOLUMNIE',
   category: CATEGORY,
   description:
-    'Keeps only the rows where one column matches your condition — for example city is "Kraków", or amount is greater than 100.',
+    'Zostawia tylko wiersze, w których jedna kolumna spełnia warunek — np. miasto to „Kraków” albo kwota jest większa niż 100.',
   keywords: ['csv', 'excel', 'where', 'rows where', 'condition', 'select rows', 'greater than', 'equals', 'empty cells'],
   parameters: [
-    { name: 'column', type: 'string', default: '1', description: 'Column number to check' },
+    { name: 'column', type: 'string', default: '1', description: 'Numer sprawdzanej kolumny' },
     {
       name: 'condition',
       type: 'choice',
       choices: Object.keys(COLUMN_CONDITIONS),
-      default: 'contains',
-      description: 'Keep rows where the column…',
+      default: 'zawiera',
+      description: 'Zostaw wiersze, w których kolumna…',
     },
-    { name: 'value', type: 'string', default: '', description: 'Text or number to compare with' },
+    { name: 'value', type: 'string', default: '', description: 'Tekst lub liczba do porównania' },
     DELIMITER_PARAM,
     HEADER_PARAM,
   ],
   example: {
-    input: 'name;city;amount\nAnna;Kraków;120\nJan;Gdańsk;80\nOla;Kraków;45',
-    params: { column: '3', condition: 'is greater than', value: '50' },
+    input: 'imię;miasto;kwota\nAnna;Kraków;120\nJan;Gdańsk;80\nOla;Kraków;45',
+    params: { column: '3', condition: 'jest większa niż', value: '50' },
   },
   run: (text, p) => {
     const index = parseSingleColumn(p.column);
-    const condition = COLUMN_CONDITIONS[p.condition] ?? COLUMN_CONDITIONS.contains;
+    const condition = COLUMN_CONDITIONS[p.condition] ?? COLUMN_CONDITIONS.zawiera;
     if (!condition.noValue && p.value.trim() === '') {
-      throw new OperationError('Type the text or number to compare with.');
+      throw new OperationError('Wpisz tekst lub liczbę do porównania.');
     }
     if (!condition.numeric) {
       // Completely blank lines are not rows, so they are left out whatever the condition.
@@ -502,7 +502,7 @@ const filterByColumn = {
     // The typed value and the column are read separately: "1.5" must work against a column of "2,5".
     const limit = parseLooseNumber(p.value, detectDecimalMark([p.value]));
     if (limit === null) {
-      throw new OperationError(`"${p.value}" is not a number. Type a number such as 100 or 12,5.`);
+      throw new OperationError(`„${p.value}” to nie liczba. Wpisz liczbę, np. 100 albo 12,5.`);
     }
     return mapTable(text, p, (rows) => {
       const values = rows.map((row) => row.cells[index] ?? '');
@@ -512,20 +512,22 @@ const filterByColumn = {
   },
 };
 
+const COUNT_HEADER = 'liczba';
+
 const countByColumn = {
   name: 'count_by_column',
-  label: 'COUNT BY COLUMN',
+  label: 'POLICZ PO KOLUMNIE',
   category: CATEGORY,
   description:
-    'Counts how many rows there are for each value in a column — for example, orders per city or people per department.',
+    'Liczy, ile wierszy przypada na każdą wartość w kolumnie — np. zamówienia na miasto albo osoby na dział.',
   keywords: ['csv', 'excel', 'group', 'pivot', 'how many', 'frequency', 'per', 'summary', 'tally'],
   parameters: [
-    { name: 'column', type: 'string', default: '1', description: 'Column number to count' },
+    { name: 'column', type: 'string', default: '1', description: 'Numer zliczanej kolumny' },
     DELIMITER_PARAM,
-    { name: 'case_insensitive', type: 'boolean', default: true, description: 'Treat "Kraków" and "kraków" as the same' },
-    { ...HEADER_PARAM, description: 'The first row is a header' },
+    { name: 'case_insensitive', type: 'boolean', default: true, description: 'Traktuj „Kraków” i „kraków” jako to samo' },
+    { ...HEADER_PARAM, description: 'Pierwszy wiersz to nagłówek' },
   ],
-  example: { input: 'city,name\nKraków,Anna\nGdańsk,Jan\nKraków,Ola', params: { column: '1' } },
+  example: { input: 'miasto,imię\nKraków,Anna\nGdańsk,Jan\nKraków,Ola', params: { column: '1' } },
   run: (text, p) => {
     const index = parseSingleColumn(p.column);
     return mapLines(text, (lines) => {
@@ -543,7 +545,7 @@ const countByColumn = {
       }
       const sorted = [...counts.values()].sort((a, b) => b.count - a.count);
       return [
-        ...header.map((cells) => formatRow([cells[index] ?? '', 'count'], outputDelimiter)),
+        ...header.map((cells) => formatRow([cells[index] ?? '', COUNT_HEADER], outputDelimiter)),
         ...sorted.map((entry) => formatRow([entry.value, String(entry.count)], outputDelimiter)),
       ];
     });
@@ -558,17 +560,17 @@ function formatTotal(value) {
 
 const columnTotals = {
   name: 'column_totals',
-  label: 'ADD UP A COLUMN',
+  label: 'ZSUMUJ KOLUMNĘ',
   category: CATEGORY,
   description:
-    'Adds up the numbers in one column and also shows the average, the smallest and the largest value.',
+    'Sumuje liczby w jednej kolumnie, a przy okazji pokazuje średnią oraz najmniejszą i największą wartość.',
   keywords: ['sum', 'total', 'average', 'mean', 'min', 'max', 'csv', 'excel', 'calculate', 'add numbers'],
   parameters: [
-    { name: 'column', type: 'string', default: '1', description: 'Column number with the numbers' },
+    { name: 'column', type: 'string', default: '1', description: 'Numer kolumny z liczbami' },
     DELIMITER_PARAM,
-    { ...HEADER_PARAM, description: 'The first row is a header (skip it)' },
+    { ...HEADER_PARAM, description: 'Pierwszy wiersz to nagłówek (pomiń go)' },
   ],
-  example: { input: 'item;price\nCoffee;12,50\nTea;8\nCake;1 234,00', params: { column: '2' } },
+  example: { input: 'pozycja;cena\nKawa;12,50\nHerbata;8\nTort;1 234,00', params: { column: '2' } },
   run: (text, p) => {
     const index = parseSingleColumn(p.column);
     const { lines, eol, trailingNewline } = splitLines(text);
@@ -582,19 +584,19 @@ const columnTotals = {
     const decimalMark = detectDecimalMark(cells);
     const numbers = cells.map((cell) => parseLooseNumber(cell, decimalMark)).filter((value) => value !== null);
     if (numbers.length === 0) {
-      throw new OperationError('There are no numbers in this column. Check the column number and the separator.');
+      throw new OperationError('W tej kolumnie nie ma liczb. Sprawdź numer kolumny i separator.');
     }
     const sum = numbers.reduce((total, value) => total + value, 0);
     const smallest = numbers.reduce((a, b) => Math.min(a, b));
     const largest = numbers.reduce((a, b) => Math.max(a, b));
     const skipped = cells.length - numbers.length;
     const report = [
-      `Numbers found: ${numbers.length}`,
-      `Sum: ${formatTotal(sum)}`,
-      `Average: ${formatTotal(sum / numbers.length)}`,
-      `Smallest: ${formatTotal(smallest)}`,
-      `Largest: ${formatTotal(largest)}`,
-      ...(skipped > 0 ? [`Skipped (not a number): ${skipped}`] : []),
+      `Znalezione liczby: ${numbers.length}`,
+      `Suma: ${formatTotal(sum)}`,
+      `Średnia: ${formatTotal(sum / numbers.length)}`,
+      `Najmniejsza: ${formatTotal(smallest)}`,
+      `Największa: ${formatTotal(largest)}`,
+      ...(skipped > 0 ? [`Pominięte (to nie liczby): ${skipped}`] : []),
     ];
     return joinLines(report, { eol, trailingNewline });
   },
@@ -604,29 +606,29 @@ const PLACEHOLDER_RE = /\{([^{}\n]+)\}/g;
 
 const fillTemplate = {
   name: 'fill_template',
-  label: 'FILL A TEMPLATE',
+  label: 'WYPEŁNIJ SZABLON',
   category: CATEGORY,
   description:
-    'Writes your sentence once for every row, putting the row\'s values in place of {1}, {2}… — for messages, links, or commands made from a list.',
+    'Wypisuje Twoje zdanie raz dla każdego wiersza, wstawiając jego wartości w miejsce {1}, {2}… — do wiadomości, linków albo poleceń tworzonych z listy.',
   keywords: ['mail merge', 'generate', 'repeat', 'placeholder', 'for each row', 'sql', 'bulk', 'template', 'serial letter'],
   parameters: [
     {
       name: 'template',
       type: 'text',
       required: true,
-      description: 'Template — {1} is the first column, {2} the second, {line} the whole row',
+      description: 'Szablon — {1} to pierwsza kolumna, {2} druga, {linia} cały wiersz',
     },
     DELIMITER_PARAM,
     {
       name: 'has_header',
       type: 'boolean',
       default: false,
-      description: 'The first row is a header (then {column name} works too)',
+      description: 'Pierwszy wiersz to nagłówek (wtedy działa też {nazwa kolumny})',
     },
   ],
   example: {
     input: 'Anna;anna@example.com\nJan;jan@example.com',
-    params: { template: 'Dear {1}, we will write to you at {2}.' },
+    params: { template: 'Dzień dobry, {1}! Napiszemy na adres {2}.' },
   },
   run: (text, p) => {
     const template = decodeEscapes(p.template);
@@ -640,7 +642,7 @@ const fillTemplate = {
         const cells = cellsOf(line);
         return template.replace(PLACEHOLDER_RE, (placeholder, key) => {
           const name = key.trim().toLowerCase();
-          if (name === 'line') return line;
+          if (name === 'linia' || name === 'line') return line;
           const index = /^\d+$/.test(name) ? Number(name) - 1 : names.indexOf(name);
           return cells[index] ?? placeholder;
         });

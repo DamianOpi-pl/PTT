@@ -20,13 +20,13 @@ export default function OperationsSidebar({ selectedName, onSelect }) {
   };
 
   return (
-    <nav className="operations-sidebar" aria-label="Tools">
+    <nav className="operations-sidebar" aria-label="Narzędzia">
       <div className="sidebar-search">
         <input
           type="search"
           className="sidebar-search-input"
-          placeholder="What do you want to do?"
-          aria-label="Search tools"
+          placeholder="Co chcesz zrobić?"
+          aria-label="Szukaj narzędzi"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -34,7 +34,7 @@ export default function OperationsSidebar({ selectedName, onSelect }) {
 
       {groups.length === 0 && (
         <p className="sidebar-empty">
-          Nothing found. Try other words, like “duplicates”, “sort” or “email”.
+          Nic nie znaleziono. Spróbuj innych słów, np. „duplikaty”, „sortuj” albo „email”.
         </p>
       )}
 

@@ -11,11 +11,11 @@ const DEBOUNCE_MS = 200;
 const DEBOUNCE_LARGE_MS = 700;
 const TIMEOUT_MS = 30_000;
 const TIMEOUT_MESSAGE =
-  'This is taking too long, so it was stopped. Try a smaller part of the text or a simpler search.';
+  'Trwa to zbyt długo, więc przetwarzanie zostało przerwane. Spróbuj na mniejszym fragmencie tekstu albo z prostszym wyszukiwaniem.';
 
 const INLINE_LIMIT_CHARS = 2_000_000;
 const NO_WORKER_MESSAGE =
-  'Your browser could not start the background helper needed for a text this large. Reload the page, or try a smaller part of the text.';
+  'Przeglądarka nie zdołała uruchomić pomocnika działającego w tle, potrzebnego przy tak dużym tekście. Odśwież stronę albo spróbuj na mniejszym fragmencie.';
 const EMPTY = { request: null, status: 'idle', output: '', stats: null, error: '', durationMs: 0 };
 
 function createWorker() {
@@ -28,7 +28,7 @@ function runInline(request) {
     const output = runOperation(request.name, request.text, request.params);
     return { status: 'done', output, stats: countStats(output) };
   } catch (error) {
-    return { status: 'error', error: error?.message ?? 'Something went wrong.' };
+    return { status: 'error', error: error?.message ?? 'Coś poszło nie tak.' };
   }
 }
 

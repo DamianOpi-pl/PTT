@@ -47,7 +47,7 @@ function rememberOperation(name) {
 
 /** "orders.csv" + sort_lines -> "orders-sort_lines.csv"; pasted text -> "sort_lines-result.txt" */
 function resultFileName(sourceName, operationName) {
-  if (!sourceName) return `${operationName}-result.txt`;
+  if (!sourceName) return `${operationName}-wynik.txt`;
   const dot = sourceName.lastIndexOf('.');
   const base = dot > 0 ? sourceName.slice(0, dot) : sourceName;
   const extension = dot > 0 ? sourceName.slice(dot) : '.txt';
@@ -177,7 +177,7 @@ export default function Transform() {
     const typed = readBox();
     if (typed === currentText) return false;
     commitInput(typed);
-    showToast('Updating the result — try again in a moment');
+    showToast('Wynik jeszcze się odświeża — spróbuj za chwilę');
     return true;
   };
 
@@ -209,7 +209,7 @@ export default function Transform() {
       : box.value.slice(0, box.selectionStart) + pasted + box.value.slice(box.selectionEnd);
     replaceInput(combined);
     setSource(null);
-    showToast(`Pasted ${formatCount(pasted.length)} characters`);
+    showToast(`Wklejono znaków: ${formatCount(pasted.length)}`);
   };
 
   const selectOperation = (next) => {
@@ -243,9 +243,9 @@ export default function Transform() {
     if (commitPendingInput() || result.status !== 'done' || !result.output) return;
     try {
       await navigator.clipboard.writeText(result.output);
-      showToast('Result copied');
+      showToast('Skopiowano wynik');
     } catch {
-      showToast('Could not copy automatically — use Download instead');
+      showToast('Nie udało się skopiować automatycznie — użyj przycisku Pobierz');
     }
   };
 
@@ -261,9 +261,9 @@ export default function Transform() {
       const { text, encoding } = await readTextFile(file, forcedEncoding);
       replaceInput(text);
       setSource({ name: file.name, file, encoding });
-      showToast(`Loaded ${file.name} (${formatBytes(file.size)}, ${encoding})`);
+      showToast(`Wczytano ${file.name} (${formatBytes(file.size)}, ${encoding})`);
     } catch (err) {
-      setError(err instanceof FileReadError ? err.message : 'The file could not be opened.');
+      setError(err instanceof FileReadError ? err.message : 'Nie udało się otworzyć pliku.');
     }
   };
 
@@ -304,12 +304,12 @@ export default function Transform() {
         output_text: result.output,
         statistics: { input: inputStats, output: result.stats },
       });
-      showToast('Saved to history');
+      showToast('Zapisano w historii');
     } catch (err) {
       setError(
         err.response?.status === HTTP_TOO_LARGE
-          ? 'This text is too large to save to history. You can still download the result.'
-          : 'Could not save to history. Please try again.'
+          ? 'Ten tekst jest za duży, żeby zapisać go w historii. Wynik nadal możesz pobrać.'
+          : 'Nie udało się zapisać w historii. Spróbuj ponownie.'
       );
     }
   };
@@ -337,7 +337,7 @@ export default function Transform() {
             <header className="tool-intro">
               <h1 className="tool-title">{operation.label}</h1>
               <p className="tool-description">{operation.description}</p>
-              <p className="tool-privacy">Works in your browser — your text is not sent anywhere.</p>
+              <p className="tool-privacy">Działa w Twojej przeglądarce — Twój tekst nie jest nigdzie wysyłany.</p>
             </header>
 
             {error && (
@@ -354,7 +354,7 @@ export default function Transform() {
             />
 
             <div className={`panes${wrapLines ? '' : ' no-wrap'}`}>
-              <section className="pane" aria-label="Your text">
+              <section className="pane" aria-label="Twój tekst">
                 <div className="text-header">
                   <div className="step-tabs">
                     {steps.map((step, i) => (
@@ -362,10 +362,10 @@ export default function Transform() {
                         type="button"
                         key={i}
                         className={`step-tab${activeStep === i ? ' active' : ''}`}
-                        title={i === 0 ? 'The text you started with' : `After: ${step.label ?? 'step ' + i}`}
+                        title={i === 0 ? 'Tekst, od którego zaczynasz' : `Po: ${step.label ?? 'krok ' + i}`}
                         onClick={() => goToStep(i)}
                       >
-                        {i === 0 ? 'Your text' : `Step ${i}`}
+                        {i === 0 ? 'Twój tekst' : `Krok ${i}`}
                       </button>
                     ))}
                   </div>
@@ -376,13 +376,13 @@ export default function Transform() {
                         type="button"
                         className="btn-text-action btn-example"
                         onClick={handleTryExample}
-                        title="Fill in a small sample to see what this tool does"
+                        title="Wstaw krótki przykład, żeby zobaczyć, co robi to narzędzie"
                       >
-                        Try an example
+                        Przykład
                       </button>
                     )}
-                    <label className="btn-text-action" title="Open a text file from your computer (.txt, .csv, .log, .json…)">
-                      ↑ Open file
+                    <label className="btn-text-action" title="Otwórz plik tekstowy z komputera (.txt, .csv, .log, .json…)">
+                      ↑ Otwórz plik
                       <input type="file" style={{ display: 'none' }} onChange={handleFileUpload} />
                     </label>
                     <button
@@ -390,9 +390,9 @@ export default function Transform() {
                       className={`btn-text-action${clearConfirm ? ' confirm-active' : ''}`}
                       onClick={handleClear}
                       disabled={!canClear}
-                      title={clearConfirm ? 'Click again to remove the text and all steps' : 'Remove the text and start over'}
+                      title={clearConfirm ? 'Kliknij ponownie, aby usunąć tekst i wszystkie kroki' : 'Usuń tekst i zacznij od nowa'}
                     >
-                      {clearConfirm ? 'Sure?' : 'Clear'}
+                      {clearConfirm ? 'Na pewno?' : 'Wyczyść'}
                     </button>
                   </div>
                 </div>
@@ -408,7 +408,7 @@ export default function Transform() {
                 >
                   {isDragOver && (
                     <div className="drop-overlay">
-                      <span>Drop your file here</span>
+                      <span>Upuść plik tutaj</span>
                     </div>
                   )}
                   <textarea
@@ -421,25 +421,25 @@ export default function Transform() {
                     onPaste={handlePaste}
                     onBlur={flushInput}
                     spellCheck={false}
-                    aria-label="Your text"
-                    placeholder="Paste your text here, or drop a file (.txt, .csv, .log…)"
+                    aria-label="Twój tekst"
+                    placeholder="Wklej tutaj tekst albo upuść plik (.txt, .csv, .log…)"
                   />
                 </div>
 
                 <div className="text-stats-footer">
-                  {formatCount(inputStats.lines)} lines · {formatCount(inputStats.words)} words ·{' '}
-                  {formatCount(inputStats.characters)} characters
+                  linii: {formatCount(inputStats.lines)} · słów: {formatCount(inputStats.words)} · znaków:{' '}
+                  {formatCount(inputStats.characters)}
                   <button
                     type="button"
                     className="wrap-toggle"
                     onClick={() => setWrapLines((wrap) => !wrap)}
-                    title="Wrapping suits ordinary text; turn it off to keep table rows on one line"
+                    title="Zawijanie pasuje do zwykłego tekstu; wyłącz je, żeby wiersze tabeli zostały w jednej linii"
                   >
-                    {wrapLines ? 'Long lines: wrapped' : 'Long lines: not wrapped'}
+                    {wrapLines ? 'Długie linie: zawijane' : 'Długie linie: niezawijane'}
                   </button>
                   {source && activeStep === 0 && (
-                    <label className="encoding-picker" title="If letters such as ą, é or ü look wrong, try another encoding">
-                      {' · '}Letters look wrong? Read file as{' '}
+                    <label className="encoding-picker" title="Jeśli litery takie jak ą, é czy ü wyglądają źle, spróbuj innego kodowania">
+                      {' · '}Litery wyglądają źle? Odczytaj plik jako{' '}
                       <select value={source.encoding} onChange={(e) => loadFile(source.file, e.target.value)}>
                         {ENCODING_CHOICES.map((choice) => (
                           <option key={choice} value={choice}>
@@ -452,7 +452,7 @@ export default function Transform() {
                   {isLargeInput && (
                     <span className="pane-note">
                       {' '}
-                      Large text: showing only the beginning, but all of it is processed. Use Clear to start over.
+                      Duży tekst: widać tylko początek, ale przetwarzany jest cały. Kliknij Wyczyść, aby zacząć od nowa.
                     </span>
                   )}
                 </div>
@@ -477,12 +477,12 @@ export default function Transform() {
                 className="btn-transform"
                 disabled={result.status !== 'done' || !result.output}
               >
-                <span>Copy result</span>
+                <span>Kopiuj wynik</span>
               </button>
 
               {isAuthenticated && result.status === 'done' && (
                 <button type="button" onClick={handleSaveToHistory} className="btn-secondary btn-save-history">
-                  Save to History
+                  Zapisz w historii
                 </button>
               )}
             </div>

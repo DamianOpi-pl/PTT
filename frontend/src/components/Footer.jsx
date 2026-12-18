@@ -8,14 +8,14 @@ export default function Footer() {
     <footer className="footer">
       <div className="footer-container">
         <p className="footer-text">
-          Created by{' '} 
+          Autor:{' '} 
           <a
             href="https://github.com/DamianOpi-pl"
             target="_blank"
             rel="noopener noreferrer"
             className="footer-link"
           >
-            Damian Opioła <i class="fa-brands fa-github"></i>
+            Damian Opioła <i className="fa-brands fa-github"></i>
           </a>
         </p>
       </div>
