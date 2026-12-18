@@ -480,3 +480,11 @@ test('a plain column of values is not mistaken for a table', async () => {
   assert.equal(run('dedupe_by_column', 'a\nA\nb', { has_header: false }), 'a\nb');
   assert.throws(() => run('extract_column', 'abc\ndef', { columns: '2' }), /separated/);
 });
+
+test('a first row that is a number is data, not a header', () => {
+  assert.equal(run('column_totals', '12,5\n8\n1 234,00').split('\n')[1], 'Sum: 1254.5');
+  assert.equal(run('column_totals', 'price\n12,5\n8').split('\n')[0], 'Numbers found: 2');
+  assert.equal(run('sort_by_column', '10\n9\n100'), '9\n10\n100');
+  assert.equal(run('sort_by_column', 'amount\n10\n9'), 'amount\n9\n10');
+  assert.equal(run('sort_by_column', 'b\na\nc'), 'b\na\nc');
+});

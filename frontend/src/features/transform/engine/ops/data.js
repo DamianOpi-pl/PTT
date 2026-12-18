@@ -187,6 +187,10 @@ export function detectDecimalMark(cells) {
   return null;
 }
 
+function isNumberCell(cell) {
+  return compactNumber(cell ?? '') !== '';
+}
+
 /** "1 234,50 zł", "$1,234.50" or "-4,5" -> a number; null when the cell does not hold one number. */
 export function parseLooseNumber(cell, decimalMark) {
   const compact = compactNumber(cell);
@@ -200,13 +204,14 @@ export function parseLooseNumber(cell, decimalMark) {
 }
 
 /** Split rows into an optional header and the body, run `fn` on parsed body rows, and reassemble. */
-function mapTable(text, p, fn, { keepBlankLines = false } = {}) {
+function mapTable(text, p, fn, { keepBlankLines = false, isData = () => false } = {}) {
   return mapLines(text, (lines) => {
     const first = lines.findIndex((line) => line.trim() !== '');
     if (first === -1) return lines;
     const delimiter = DELIMITERS[p.delimiter] ?? detectDelimiterOrNone(lines);
     // Blank lines above the table stay where they are; the header is the first real row.
-    const bodyStart = first + (p.has_header ? 1 : 0);
+    const hasHeader = p.has_header && !isData(splitCells(lines[first], delimiter));
+    const bodyStart = first + (hasHeader ? 1 : 0);
     const body = lines
       .slice(bodyStart)
       .map((line) => ({ line, blank: line.trim() === '', cells: splitCells(line, delimiter) }))
@@ -430,7 +435,7 @@ const sortByColumn = {
       };
       const sorted = [...keyed].sort(compare).map((entry) => entry.row);
       return p.reverse ? sorted.reverse() : sorted;
-    });
+    }, { isData: (cells) => isNumberCell(cells[index]) });
   },
 };
 
@@ -488,7 +493,7 @@ const columnTotals = {
   parameters: [
     { name: 'column', type: 'string', default: '1', description: 'Column number with the numbers' },
     DELIMITER_PARAM,
-    { ...HEADER_PARAM, description: 'The first row is a header (skip it)' },
+    { ...HEADER_PARAM, description: 'The first row is a header (skipped, unless it is a number)' },
   ],
   example: { input: 'item;price\nCoffee;12,50\nTea;8\nCake;1 234,00', params: { column: '2' } },
   run: (text, p) => {
@@ -497,7 +502,9 @@ const columnTotals = {
     const filled = lines.filter((line) => line.trim() !== '');
     if (filled.length === 0) return '';
     const delimiter = DELIMITERS[p.delimiter] ?? detectDelimiterOrNone(filled);
-    const cells = filled.slice(p.has_header ? 1 : 0).map((line) => splitCells(line, delimiter)[index] ?? '');
+    const allCells = filled.map((line) => splitCells(line, delimiter)[index] ?? '');
+    // A first row that is itself a number is data, even with "header" ticked.
+    const cells = allCells.slice(p.has_header && !isNumberCell(allCells[0]) ? 1 : 0);
     const decimalMark = detectDecimalMark(cells);
     const numbers = cells.map((cell) => parseLooseNumber(cell, decimalMark)).filter((value) => value !== null);
     if (numbers.length === 0) {
