@@ -1175,6 +1175,11 @@ button.operation-option:focus-visible,
   box-shadow: 0 0 0 2px rgba(95, 141, 125, 0.15);
 }
 
+.btn-example {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .toast:empty {
   display: none;
 }

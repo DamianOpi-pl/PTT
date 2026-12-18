@@ -1,7 +1,7 @@
 /**
  * Operations for lists and table-like data (CSV exports, spreadsheets, JSON).
  */
-import { OperationError, joinLines, mapLines, splitLines } from '../textUtils.js';
+import { OperationError, compareKey, joinLines, mapLines, splitLines } from '../textUtils.js';
 
 const CATEGORY = 'Data';
 
@@ -95,6 +95,37 @@ export function parseColumnSpec(spec) {
   return columns;
 }
 
+/** Put cells back into one row, quoting the ones that would otherwise break the table. */
+export function formatRow(cells, delimiter) {
+  return cells
+    .map((cell) =>
+      cell.includes(delimiter) || cell.includes('"') ? `"${cell.replaceAll('"', '""')}"` : cell
+    )
+    .join(delimiter);
+}
+
+function parseSingleColumn(spec) {
+  const columns = parseColumnSpec(spec);
+  if (columns.length !== 1) {
+    throw new OperationError('Type just one column number here, for example 2.');
+  }
+  return columns[0];
+}
+
+/** Split rows into an optional header and the body, run `fn` on parsed body rows, and reassemble. */
+function mapTable(text, p, fn) {
+  return mapLines(text, (lines) => {
+    if (lines.length === 0) return lines;
+    const delimiter = DELIMITERS[p.delimiter] ?? detectDelimiter(lines);
+    const header = p.has_header ? lines.slice(0, 1) : [];
+    const body = lines
+      .slice(header.length)
+      .filter((line) => line.trim() !== '')
+      .map((line) => ({ line, cells: parseRow(line, delimiter) }));
+    return [...header, ...fn(body).map((row) => row.line)];
+  });
+}
+
 function columnWidths(rows) {
   const widths = [];
   for (const row of rows) {
@@ -133,7 +164,7 @@ const extractColumn = {
       return lines.map((line) => {
         if (line.trim() === '') return line;
         const cells = parseRow(line, delimiter);
-        return columns.map((index) => cells[index] ?? '').join(delimiter);
+        return formatRow(columns.map((index) => cells[index] ?? ''), delimiter);
       });
     });
   },
@@ -211,4 +242,103 @@ const formatJson = {
   },
 };
 
-export const DATA_OPERATIONS = [extractColumn, wrapList, alignColumns, formatJson];
+const HEADER_PARAM = {
+  name: 'has_header',
+  type: 'boolean',
+  default: true,
+  description: 'The first row is a header (keep it on top)',
+};
+
+const TARGET_DELIMITERS = ['Comma (,)', 'Semicolon (;)', 'Tab', 'Pipe (|)'];
+
+const convertDelimiter = {
+  name: 'convert_delimiter',
+  label: 'CHANGE SEPARATOR',
+  category: CATEGORY,
+  description:
+    'Changes what separates the columns, e.g. semicolons to commas. Fixes CSV files that open in a single column in Excel.',
+  keywords: ['csv', 'excel', 'semicolon', 'comma', 'tab', 'tsv', 'one column', 'delimiter', 'convert'],
+  parameters: [
+    { ...DELIMITER_PARAM, description: 'Current separator' },
+    {
+      name: 'to',
+      type: 'choice',
+      choices: TARGET_DELIMITERS,
+      default: 'Comma (,)',
+      description: 'New separator',
+    },
+  ],
+  example: { input: 'name;city;note\nAnna;Kraków;likes tea, coffee' },
+  run: (text, p) => {
+    const target = DELIMITERS[p.to] ?? ',';
+    return mapLines(text, (lines) => {
+      if (lines.length === 0) return lines;
+      const delimiter = DELIMITERS[p.delimiter] ?? detectDelimiter(lines);
+      return lines.map((line) => (line.trim() === '' ? line : formatRow(parseRow(line, delimiter), target)));
+    });
+  },
+};
+
+const dedupeByColumn = {
+  name: 'dedupe_by_column',
+  label: 'UNIQUE BY COLUMN',
+  category: CATEGORY,
+  description:
+    'Removes rows that repeat a value in one column — for example, keeps only one row per e-mail address.',
+  keywords: ['csv', 'excel', 'duplicates', 'duplicate rows', 'unique', 'email', 'distinct', 'column'],
+  parameters: [
+    { name: 'column', type: 'string', default: '1', description: 'Column number to compare' },
+    DELIMITER_PARAM,
+    { name: 'case_insensitive', type: 'boolean', default: true, description: 'Treat "A@X.PL" and "a@x.pl" as the same' },
+    HEADER_PARAM,
+  ],
+  example: {
+    input: 'name;email\nAnna;anna@example.com\nJan;jan@example.com\nAnia;ANNA@example.com',
+    params: { column: '2' },
+  },
+  run: (text, p) => {
+    const index = parseSingleColumn(p.column);
+    return mapTable(text, p, (rows) => {
+      const seen = new Set();
+      return rows.filter((row) => {
+        const key = compareKey(row.cells[index] ?? '', { caseInsensitive: p.case_insensitive, trim: true });
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    });
+  },
+};
+
+const sortByColumn = {
+  name: 'sort_by_column',
+  label: 'SORT BY COLUMN',
+  category: CATEGORY,
+  description: 'Sorts the rows of a table by the values in one column. Numbers are sorted by value.',
+  keywords: ['csv', 'excel', 'order rows', 'table', 'ascending', 'descending', 'column'],
+  parameters: [
+    { name: 'column', type: 'string', default: '1', description: 'Column number to sort by' },
+    DELIMITER_PARAM,
+    { name: 'reverse', type: 'boolean', default: false, description: 'Reverse order (largest / Z first)' },
+    HEADER_PARAM,
+  ],
+  example: { input: 'name,age\nJan,10\nAnna,9\nŻaneta,100', params: { column: '2' } },
+  run: (text, p) => {
+    const index = parseSingleColumn(p.column);
+    const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'accent' });
+    return mapTable(text, p, (rows) => {
+      const sorted = [...rows].sort((a, b) => collator.compare(a.cells[index] ?? '', b.cells[index] ?? ''));
+      return p.reverse ? sorted.reverse() : sorted;
+    });
+  },
+};
+
+export const DATA_OPERATIONS = [
+  extractColumn,
+  sortByColumn,
+  dedupeByColumn,
+  convertDelimiter,
+  wrapList,
+  alignColumns,
+  formatJson,
+];

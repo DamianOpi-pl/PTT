@@ -177,6 +177,38 @@ test('columns and lists', () => {
   assert.equal(run('align_columns', 'name,city\nAnna,Kraków'), 'name  city\nAnna  Kraków');
 });
 
+test('first / last lines', () => {
+  const text = '1\n2\n3\n4\n5\n';
+  assert.equal(run('keep_lines', text, { count: '2' }), '1\n2\n');
+  assert.equal(run('keep_lines', text, { mode: 'Keep the last lines', count: '2' }), '4\n5\n');
+  assert.equal(run('keep_lines', text, { mode: 'Remove the first lines', count: '1' }), '2\n3\n4\n5\n');
+  assert.equal(run('keep_lines', text, { mode: 'Remove the last lines', count: '4' }), '1\n');
+  assert.equal(run('keep_lines', text, { mode: 'Remove the last lines', count: '0' }), text);
+  assert.throws(() => run('keep_lines', text, { count: '-1' }), /whole number/);
+});
+
+test('change separator re-quotes cells when needed', () => {
+  assert.equal(run('convert_delimiter', 'a;b;c\n1;2,5;3'), 'a,b,c\n1,"2,5",3');
+  assert.equal(run('convert_delimiter', 'a,"x ""y""",c', { to: 'Semicolon (;)' }), 'a;"x ""y""";c');
+  assert.equal(run('convert_delimiter', 'a,b\n\n1,2\n', { to: 'Tab' }), 'a\tb\n\n1\t2\n');
+  assert.equal(run('extract_column', 'a,"b,c",d', { columns: '2-3' }), '"b,c",d');
+});
+
+test('unique by column keeps the first row for each value', () => {
+  const csv = 'name;email\nAnna;a@x.pl\nJan;j@x.pl\nAnia;A@X.PL\n';
+  assert.equal(run('dedupe_by_column', csv, { column: '2' }), 'name;email\nAnna;a@x.pl\nJan;j@x.pl\n');
+  assert.equal(run('dedupe_by_column', csv, { column: '2', case_insensitive: false }), csv);
+  assert.equal(run('dedupe_by_column', 'a,1\na,2', { column: '1', has_header: false }), 'a,1');
+  assert.throws(() => run('dedupe_by_column', csv, { column: '1,2' }), /one column/);
+});
+
+test('sort by column keeps the header and understands numbers', () => {
+  const csv = 'name,age\nJan,10\nAnna,9\nŻaneta,100';
+  assert.equal(run('sort_by_column', csv, { column: '2' }), 'name,age\nAnna,9\nJan,10\nŻaneta,100');
+  assert.equal(run('sort_by_column', csv, { column: '2', reverse: true }), 'name,age\nŻaneta,100\nJan,10\nAnna,9');
+  assert.equal(run('sort_by_column', 'b,1\na,2', { column: '1', has_header: false }), 'a,2\nb,1');
+});
+
 test('json formatting', () => {
   assert.equal(run('format_json', '{"a":[1,2]}'), '{\n  "a": [\n    1,\n    2\n  ]\n}');
   assert.equal(run('format_json', '{ "a" : 1 }', { mode: 'Compact (one line)' }), '{"a":1}');

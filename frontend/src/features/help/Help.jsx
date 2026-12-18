@@ -2,6 +2,7 @@
  * Help page. Generated from the operation registry, so it can never drift
  * from what the tools actually do: every example is computed by running the tool.
  */
+import { Link } from 'react-router-dom';
 import PageLayout from '../../components/PageLayout';
 import { OPERATIONS, groupOperations, runExample } from '../transform/engine/registry.js';
 import './help.css';
@@ -16,7 +17,11 @@ function OpCard({ operation, example }) {
   return (
     <div className="op-card">
       <div className="op-card-header">
-        <h3 className="op-name">{operation.label}</h3>
+        <h3 className="op-name">
+          <Link to={`/?tool=${operation.name}`} title="Open this tool">
+            {operation.label} →
+          </Link>
+        </h3>
         <p className="op-desc">{operation.description}</p>
       </div>
       <div className="op-examples">

@@ -3,6 +3,7 @@
  * Everything runs in the browser — the text never leaves the user's computer.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { historyAPI } from '../../services/api';
 import { useAuth } from '../../services/authContext';
 import PageLayout from '../../components/PageLayout';
@@ -16,6 +17,9 @@ import { FileReadError, downloadText, formatBytes, formatCount, readTextFile } f
 import './transform.css';
 
 const LAST_OPERATION_KEY = 'ptt.lastOperation';
+const TOOL_PARAM = 'tool';
+const PAGE_TITLE = 'PTT - Powerful Text Transformer';
+const NO_PARAMETERS = Object.freeze({});
 const INPUT_SYNC_MS = 250;
 const TOAST_MS = 2500;
 const CLEAR_CONFIRM_MS = 3000;
@@ -40,10 +44,26 @@ function rememberOperation(name) {
   }
 }
 
+/** "orders.csv" + sort_lines -> "orders-sort_lines.csv"; pasted text -> "sort_lines-result.txt" */
+function resultFileName(sourceName, operationName) {
+  if (!sourceName) return `${operationName}-result.txt`;
+  const dot = sourceName.lastIndexOf('.');
+  const base = dot > 0 ? sourceName.slice(0, dot) : sourceName;
+  const extension = dot > 0 ? sourceName.slice(dot) : '.txt';
+  return `${base}-${operationName}${extension}`;
+}
+
 export default function Transform() {
   const { isAuthenticated } = useAuth();
-  const [operation, setOperation] = useState(loadLastOperation);
-  const [parameters, setParameters] = useState({});
+  // The selected tool lives in the address (?tool=sort_lines) so it can be bookmarked and shared.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [fallbackOperation] = useState(loadLastOperation);
+  const operation = getOperation(searchParams.get(TOOL_PARAM)) ?? fallbackOperation;
+  const [sourceName, setSourceName] = useState('');
+  // Options are kept per tool, so switching tools and coming back does not lose them.
+  const [parametersByTool, setParametersByTool] = useState({});
+  const parameters = parametersByTool[operation.name] ?? NO_PARAMETERS;
+  const setParameters = (values) => setParametersByTool((prev) => ({ ...prev, [operation.name]: values }));
   const [steps, setSteps] = useState([{ text: '' }]);
   const [activeStep, setActiveStep] = useState(0);
   const [inputVersion, setInputVersion] = useState(0);
@@ -80,6 +100,13 @@ export default function Transform() {
     },
     []
   );
+
+  useEffect(() => {
+    document.title = `${operation.label} · ${PAGE_TITLE}`;
+    return () => {
+      document.title = PAGE_TITLE;
+    };
+  }, [operation]);
 
   const showToast = (message) => {
     clearTimeout(toastTimerRef.current);
@@ -126,10 +153,16 @@ export default function Transform() {
 
   const selectOperation = (next) => {
     flushInput();
-    setOperation(next);
-    setParameters({});
+    setSearchParams({ [TOOL_PARAM]: next.name });
     setError('');
     rememberOperation(next.name);
+  };
+
+  /** Fill in the tool's sample text so a new user can see what it does. */
+  const handleTryExample = () => {
+    replaceInput(operation.example.input);
+    setParameters(operation.example.params ?? {});
+    setSourceName('');
   };
 
   const goToStep = (index) => {
@@ -156,7 +189,7 @@ export default function Transform() {
 
   const handleDownload = () => {
     if (result.status !== 'done' || !result.output) return;
-    downloadText(result.output, `${operation.name}-result.txt`);
+    downloadText(result.output, resultFileName(sourceName, operation.name));
   };
 
   const loadFile = async (file) => {
@@ -165,6 +198,7 @@ export default function Transform() {
     try {
       const { text, encoding } = await readTextFile(file);
       replaceInput(text);
+      setSourceName(file.name);
       showToast(`Loaded ${file.name} (${formatBytes(file.size)}, ${encoding})`);
     } catch (err) {
       setError(err instanceof FileReadError ? err.message : 'The file could not be opened.');
@@ -194,6 +228,7 @@ export default function Transform() {
     setSteps([{ text: '' }]);
     setActiveStep(0);
     setInputVersion((version) => version + 1);
+    setSourceName('');
     setError('');
   };
 
@@ -274,6 +309,16 @@ export default function Transform() {
                   </div>
 
                   <div className="text-header-actions">
+                    {!hasText && (
+                      <button
+                        type="button"
+                        className="btn-text-action btn-example"
+                        onClick={handleTryExample}
+                        title="Fill in a small sample to see what this tool does"
+                      >
+                        Try an example
+                      </button>
+                    )}
                     <label className="btn-text-action" title="Open a text file from your computer (.txt, .csv, .log, .json…)">
                       ↑ Open file
                       <input type="file" style={{ display: 'none' }} onChange={handleFileUpload} />

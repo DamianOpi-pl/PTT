@@ -313,6 +313,39 @@ const numberLines = {
   },
 };
 
+const KEEP_MODES = {
+  'Keep the first lines': (lines, n) => lines.slice(0, n),
+  'Keep the last lines': (lines, n) => (n === 0 ? [] : lines.slice(-n)),
+  'Remove the first lines': (lines, n) => lines.slice(n),
+  'Remove the last lines': (lines, n) => (n === 0 ? lines : lines.slice(0, -n)),
+};
+
+const keepLines = {
+  name: 'keep_lines',
+  label: 'FIRST / LAST LINES',
+  category: CATEGORY,
+  description: 'Keeps or removes a number of lines at the top or bottom — handy for taking a sample of a huge file or dropping a header.',
+  keywords: ['head', 'tail', 'top', 'bottom', 'sample', 'skip header', 'limit', 'truncate', 'first rows'],
+  parameters: [
+    {
+      name: 'mode',
+      type: 'choice',
+      choices: Object.keys(KEEP_MODES),
+      default: 'Keep the first lines',
+      description: 'What to do',
+    },
+    { name: 'count', type: 'string', default: '10', description: 'How many lines' },
+  ],
+  example: { input: 'header\nrow 1\nrow 2\nrow 3', params: { mode: 'Remove the first lines', count: '1' } },
+  run: (text, p) => {
+    const count = Number(p.count.trim());
+    if (!Number.isInteger(count) || count < 0) {
+      throw new OperationError('"How many lines" must be a whole number, for example 10.');
+    }
+    return mapLines(text, (lines) => (KEEP_MODES[p.mode] ?? KEEP_MODES['Keep the first lines'])(lines, count));
+  },
+};
+
 export const LINE_OPERATIONS = [
   removeEmptyLines,
   removeDuplicates,
@@ -321,6 +354,7 @@ export const LINE_OPERATIONS = [
   reverseLines,
   shuffleLines,
   numberLines,
+  keepLines,
   joinLinesOp,
   splitIntoLines,
   normalizeNewlines,
