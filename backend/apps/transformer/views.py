@@ -59,9 +59,14 @@ class TransformView(APIView):
         parameters = serializer.validated_data.get('parameters', {})
 
         try:
-            # Get operation class from registry
             operation_class = registry.get(operation_name)
+        except KeyError:
+            return Response(
+                {'error': f"Operation not found: '{operation_name}'"},
+                status=status.HTTP_404_NOT_FOUND
+            )
 
+        try:
             # Create operation instance and execute
             operation = operation_class(parameters=parameters)
             output_text = operation.execute(text)
@@ -81,11 +86,6 @@ class TransformView(APIView):
             response_serializer = TransformResponseSerializer(response_data)
             return Response(response_serializer.data, status=status.HTTP_200_OK)
 
-        except KeyError as e:
-            return Response(
-                {'error': f'Operation not found: {str(e)}'},
-                status=status.HTTP_404_NOT_FOUND
-            )
         except ValueError as e:
             return Response(
                 {'error': f'Invalid parameters: {str(e)}'},

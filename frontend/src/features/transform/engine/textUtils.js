@@ -7,7 +7,25 @@ const LINE_BREAK_RE = /\r\n|\r|\n/;
 const ESCAPE_RE = /\\(\\|n|t|r)/g;
 const ESCAPE_MAP = { '\\': '\\', n: '\n', t: '\t', r: '\r' };
 const SURROGATE_PAIR_RE = /[\uD800-\uDBFF][\uDC00-\uDFFF]/g;
-const WORD_RE = /\S+/g;
+const SPACE_CODES = new Set([9, 10, 11, 12, 13, 32, 0xa0, 0x1680, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000, 0xfeff]);
+const EN_QUAD = 0x2000;
+const HAIR_SPACE = 0x200a;
+
+function isSpaceCode(code) {
+  return SPACE_CODES.has(code) || (code >= EN_QUAD && code <= HAIR_SPACE);
+}
+
+/** Counts words with a plain loop: a regex match would build one string per word (GBs on huge texts). */
+function countWords(text) {
+  let words = 0;
+  let inWord = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const space = isSpaceCode(text.charCodeAt(i));
+    if (!space && !inWord) words += 1;
+    inWord = !space;
+  }
+  return words;
+}
 
 /**
  * Split text into lines while remembering how it was written,
@@ -61,7 +79,7 @@ export function countStats(text) {
   const surrogatePairs = text.match(SURROGATE_PAIR_RE)?.length ?? 0;
   return {
     lines: splitLines(text).lines.length,
-    words: text.match(WORD_RE)?.length ?? 0,
+    words: countWords(text),
     characters: text.length - surrogatePairs,
   };
 }

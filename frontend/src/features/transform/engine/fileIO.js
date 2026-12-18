@@ -29,6 +29,13 @@ function utf16Encoding(bytes) {
   return null;
 }
 
+const REPLACEMENT_RE = /\uFFFD/g;
+// A mostly-valid UTF-8 file may contain this few damaged bytes and still be read as UTF-8.
+const BYTES_PER_TOLERATED_ERROR = 2000;
+// Where ą ś ź Ą Ś Ź live in each encoding; these bytes tell the two apart.
+const WINDOWS_1250_LETTERS = new Set([0xb9, 0x9c, 0x9f, 0xa5, 0x8c, 0x8f]);
+const ISO_8859_2_LETTERS = new Set([0xb1, 0xb6, 0xbc, 0xa1, 0xa6, 0xac]);
+
 function looksBinary(bytes) {
   return bytes.subarray(0, BINARY_SAMPLE_BYTES).includes(0);
 }
@@ -50,8 +57,29 @@ export function decodeBytes(bytes) {
   try {
     return { text: new TextDecoder('utf-8', { fatal: true }).decode(bytes), encoding: 'UTF-8' };
   } catch {
-    return { text: new TextDecoder(FALLBACK_ENCODING).decode(bytes), encoding: 'Windows-1250' };
+    return decodeLegacy(bytes);
   }
+}
+
+function countBytes(bytes, wanted) {
+  let count = 0;
+  for (let i = 0; i < bytes.length; i += 1) {
+    if (wanted.has(bytes[i])) count += 1;
+  }
+  return count;
+}
+
+/** The file is not clean UTF-8: decide between "UTF-8 with a few damaged bytes" and an older encoding. */
+function decodeLegacy(bytes) {
+  const lenient = new TextDecoder('utf-8').decode(bytes);
+  const damaged = lenient.match(REPLACEMENT_RE)?.length ?? 0;
+  if (damaged <= bytes.length / BYTES_PER_TOLERATED_ERROR) {
+    return { text: lenient, encoding: 'UTF-8' };
+  }
+  const isIso = countBytes(bytes, ISO_8859_2_LETTERS) > countBytes(bytes, WINDOWS_1250_LETTERS);
+  return isIso
+    ? { text: new TextDecoder('iso-8859-2').decode(bytes), encoding: 'ISO-8859-2' }
+    : { text: new TextDecoder(FALLBACK_ENCODING).decode(bytes), encoding: 'Windows-1250' };
 }
 
 export async function readTextFile(file) {
@@ -69,6 +97,8 @@ export async function readTextFile(file) {
   return decodeBytes(new Uint8Array(buffer));
 }
 
+const REVOKE_DELAY_MS = 30_000;
+
 export function downloadText(text, filename) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
   const link = document.createElement('a');
@@ -77,5 +107,6 @@ export function downloadText(text, filename) {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  // Some browsers cancel a large download if the link is released straight away.
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
 }

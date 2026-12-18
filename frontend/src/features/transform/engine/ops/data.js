@@ -1,6 +1,7 @@
 /**
  * Operations for lists and table-like data (CSV exports, spreadsheets, JSON).
  */
+import { reformatJson } from './jsonFormat.js';
 import { OperationError, compareKey, joinLines, mapLines, splitLines } from '../textUtils.js';
 
 const CATEGORY = 'Data';
@@ -77,6 +78,9 @@ export function parseRow(line, delimiter) {
 }
 
 /** "1, 3-5" -> [0, 2, 3, 4] */
+const MAX_COLUMN = 10000;
+const BOM_RE = /^\uFEFF/;
+
 export function parseColumnSpec(spec) {
   const columns = String(spec)
     .split(',')
@@ -84,7 +88,7 @@ export function parseColumnSpec(spec) {
     .filter(Boolean)
     .flatMap((part) => {
       const [from, to = from] = part.split('-').map((n) => Number.parseInt(n, 10));
-      if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from) {
+      if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from || to > MAX_COLUMN) {
         return [Number.NaN];
       }
       return Array.from({ length: to - from + 1 }, (_, i) => from - 1 + i);
@@ -233,12 +237,13 @@ const formatJson = {
   example: { input: '{"name":"Anna","tags":["a","b"],"active":true}' },
   run: (text, p) => {
     if (text.trim() === '') return '';
+    const source = text.replace(BOM_RE, '');
     try {
-      const value = JSON.parse(text);
-      return p.mode === 'Compact (one line)' ? JSON.stringify(value) : JSON.stringify(value, null, 2);
+      JSON.parse(source);
     } catch (error) {
       throw new OperationError(`This is not valid JSON: ${error.message}`);
     }
+    return reformatJson(source, p.mode === 'Compact (one line)');
   },
 };
 

@@ -3,7 +3,7 @@
  * Everything runs in the browser — the text never leaves the user's computer.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { historyAPI } from '../../services/api';
 import { useAuth } from '../../services/authContext';
 import PageLayout from '../../components/PageLayout';
@@ -61,10 +61,16 @@ export default function Transform() {
   const operation = getOperation(searchParams.get(TOOL_PARAM)) ?? fallbackOperation;
   const [sourceName, setSourceName] = useState('');
   // Options are kept per tool, so switching tools and coming back does not lose them.
-  const [parametersByTool, setParametersByTool] = useState({});
+  // History's "run again" hands over the saved text and options through the router.
+  const { state: handover } = useLocation();
+  const [parametersByTool, setParametersByTool] = useState(() =>
+    handover?.parameters ? { [operation.name]: handover.parameters } : {}
+  );
   const parameters = parametersByTool[operation.name] ?? NO_PARAMETERS;
   const setParameters = (values) => setParametersByTool((prev) => ({ ...prev, [operation.name]: values }));
-  const [steps, setSteps] = useState([{ text: '' }]);
+  const [steps, setSteps] = useState(() => [
+    { text: typeof handover?.text === 'string' ? handover.text : '' },
+  ]);
   const [activeStep, setActiveStep] = useState(0);
   const [inputVersion, setInputVersion] = useState(0);
   const [error, setError] = useState('');
@@ -129,6 +135,18 @@ export default function Transform() {
     }
   };
 
+  /**
+   * Commit text that is still waiting in the box. Returns true when it differed, i.e. the
+   * result on screen belongs to the older text and must not be copied or continued from.
+   */
+  const commitPendingInput = () => {
+    clearTimeout(syncTimerRef.current);
+    if (!inputRef.current || isLargeInput || inputRef.current.value === currentText) return false;
+    commitInput(inputRef.current.value);
+    showToast('Updating the result — try again in a moment');
+    return true;
+  };
+
   const handleInputChange = () => {
     clearTimeout(syncTimerRef.current);
     syncTimerRef.current = setTimeout(() => {
@@ -148,7 +166,12 @@ export default function Transform() {
     const pasted = e.clipboardData?.getData('text') ?? '';
     if (pasted.length <= INPUT_EDIT_LIMIT) return;
     e.preventDefault();
-    replaceInput(pasted);
+    const box = e.target;
+    // Keep what is already in the box: put the paste where the cursor / selection is.
+    const combined = isLargeInput
+      ? pasted
+      : box.value.slice(0, box.selectionStart) + pasted + box.value.slice(box.selectionEnd);
+    replaceInput(combined);
     showToast(`Pasted ${formatCount(pasted.length)} characters`);
   };
 
@@ -173,13 +196,13 @@ export default function Transform() {
   };
 
   const handleContinue = () => {
-    if (result.status !== 'done') return;
+    if (commitPendingInput() || result.status !== 'done') return;
     setSteps((prev) => [...prev.slice(0, activeStep + 1), { text: result.output, label: operation.label }]);
     setActiveStep(activeStep + 1);
   };
 
   const handleCopy = async () => {
-    if (result.status !== 'done' || !result.output) return;
+    if (commitPendingInput() || result.status !== 'done' || !result.output) return;
     try {
       await navigator.clipboard.writeText(result.output);
       showToast('Result copied');
@@ -189,7 +212,7 @@ export default function Transform() {
   };
 
   const handleDownload = () => {
-    if (result.status !== 'done' || !result.output) return;
+    if (commitPendingInput() || result.status !== 'done' || !result.output) return;
     downloadText(result.output, resultFileName(sourceName, operation.name));
   };
 
@@ -234,7 +257,7 @@ export default function Transform() {
   };
 
   const handleSaveToHistory = async () => {
-    if (result.status !== 'done') return;
+    if (commitPendingInput() || result.status !== 'done') return;
     try {
       await historyAPI.create({
         operation: operation.name,

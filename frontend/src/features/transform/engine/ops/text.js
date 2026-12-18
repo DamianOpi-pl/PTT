@@ -16,9 +16,11 @@ const ESCAPE_HINT = 'Use \\n for a new line and \\t for a tab';
 const WORD_START = '(?<![\\p{L}\\p{N}_])';
 const WORD_END = '(?![\\p{L}\\p{N}_])';
 
-const INVISIBLE_RE = /[\u200B-\u200D\u2060\uFEFF\u00AD]/g;
+// Zero-width joiners (U+200C/U+200D) are left alone: emoji families and several scripts need them.
+const INVISIBLE_RE = /[\u200B\u2060\uFEFF\u00AD]/g;
 const ODD_SPACES_RE = /[\u00A0\u2007\u202F\u2000-\u200A\u3000]/g;
-const COMBINING_MARKS_RE = /\p{M}/gu;
+// Accents on Latin letters only, so が, ё or й (and emoji) are not damaged.
+const LATIN_ACCENTS_RE = /(\p{Script=Latin})[\u0300-\u036F]+/gu;
 const NO_DECOMPOSITION = {
   ł: 'l', Ł: 'L', đ: 'd', Đ: 'D', ø: 'o', Ø: 'O', ß: 'ss', æ: 'ae', Æ: 'AE',
   œ: 'oe', Œ: 'OE', ð: 'd', Ð: 'D', þ: 'th', Þ: 'Th', ı: 'i',
@@ -26,20 +28,50 @@ const NO_DECOMPOSITION = {
 const NO_DECOMPOSITION_RE = new RegExp(`[${Object.keys(NO_DECOMPOSITION).join('')}]`, 'g');
 
 const EXTRACT_PATTERNS = {
-  'Email addresses': /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}/gu,
+  // The lookbehind stops the search restarting inside a long run of letters (keeps it fast).
+  'Email addresses': /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}/gu,
   'Links (URLs)': /\b(?:https?:\/\/|www\.)[^\s<>"'`]+/gi,
-  Numbers: /-?\d+(?:[.,]\d+)*/g,
+  Numbers: /(?<![\p{L}\p{N}_])-?\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*/gu,
   'IP addresses': /\b(?:\d{1,3}\.){3}\d{1,3}\b/g,
 };
-const TRAILING_PUNCTUATION_RE = /[.,;:!?)\]}]+$/;
+const TRAILING_PUNCTUATION_RE = /[.,;:!?\]}]+$/;
+// 1,234,567.89 or 1.234.567,89: separators that group thousands
+const GROUPED_NUMBER_RE = /^-?\d{1,3}(?:([.,])\d{3})(?:\1\d{3})*(?:[.,]\d+)?$/;
+
+/** "(see https://x.pl/a)." -> drop the punctuation that belongs to the sentence, not the link. */
+function trimLink(link) {
+  const trimmed = link.replace(TRAILING_PUNCTUATION_RE, '');
+  const unbalanced = trimmed.endsWith(')') && !trimmed.includes('(');
+  return unbalanced ? trimLink(trimmed.slice(0, -1)) : trimmed;
+}
+
+/** "1,2,3" is a list of three numbers, while "3,14" and "1,234,567.89" are single numbers. */
+function splitNumberRun(run) {
+  const separators = run.match(/[.,]/g)?.length ?? 0;
+  if (separators <= 1 || GROUPED_NUMBER_RE.test(run)) return [run];
+  return run.split(/[.,]/);
+}
+
+const EXTRACT_CLEANUP = {
+  'Links (URLs)': (found) => found.map(trimLink).filter(Boolean),
+  Numbers: (found) => found.flatMap(splitNumberRun),
+};
+// Upper/lower case matters in links and is irrelevant in e-mail addresses.
+const CASE_INSENSITIVE_KINDS = new Set(['Email addresses']);
 
 function buildFindPattern(p) {
   const typed = p.use_regex ? p.find : escapeRegExp(decodeEscapes(p.find));
   const source = p.whole_word ? `${WORD_START}(?:${typed})${WORD_END}` : typed;
+  const flags = p.case_sensitive ? 'g' : 'gi';
   try {
-    return new RegExp(source, p.case_sensitive ? 'gu' : 'giu');
-  } catch (error) {
-    throw new OperationError(`The pattern is not valid: ${error.message}`);
+    return new RegExp(source, `${flags}u`);
+  } catch {
+    // Strict mode rejects harmless escapes such as \@ or \_ that other editors accept.
+    try {
+      return new RegExp(source, flags);
+    } catch (error) {
+      throw new OperationError(`The pattern is not valid: ${error.message}`);
+    }
   }
 }
 
@@ -236,7 +268,7 @@ const removeDiacritics = {
   run: (text) =>
     text
       .normalize('NFD')
-      .replace(COMBINING_MARKS_RE, '')
+      .replace(LATIN_ACCENTS_RE, '$1')
       .replace(NO_DECOMPOSITION_RE, (ch) => NO_DECOMPOSITION[ch])
       .normalize('NFC'),
 };
@@ -260,10 +292,11 @@ const extractMatches = {
   example: { input: 'Write to anna@example.com or jan.kowalski@firma.pl.\nCopy: anna@example.com' },
   run: (text, p) => {
     const pattern = EXTRACT_PATTERNS[p.what] ?? EXTRACT_PATTERNS['Email addresses'];
-    const found = (text.match(pattern) ?? []).map((match) =>
-      p.what === 'Links (URLs)' ? match.replace(TRAILING_PUNCTUATION_RE, '') : match
-    );
-    const items = p.unique ? uniqueLines(found, { caseInsensitive: true }) : found;
+    const cleanUp = EXTRACT_CLEANUP[p.what] ?? ((found) => found);
+    const found = cleanUp(text.match(pattern) ?? []);
+    const items = p.unique
+      ? uniqueLines(found, { caseInsensitive: CASE_INSENSITIVE_KINDS.has(p.what) })
+      : found;
     return joinLines(items, { eol: splitLines(text).eol });
   },
 };

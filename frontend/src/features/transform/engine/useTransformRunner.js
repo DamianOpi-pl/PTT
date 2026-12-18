@@ -13,6 +13,9 @@ const TIMEOUT_MS = 30_000;
 const TIMEOUT_MESSAGE =
   'This is taking too long, so it was stopped. Try a smaller part of the text or a simpler search.';
 
+const INLINE_LIMIT_CHARS = 2_000_000;
+const NO_WORKER_MESSAGE =
+  'Your browser could not start the background helper needed for a text this large. Reload the page, or try a smaller part of the text.';
 const EMPTY = { request: null, status: 'idle', output: '', stats: null, error: '', durationMs: 0 };
 
 function createWorker() {
@@ -72,8 +75,14 @@ export function useTransformRunner(request) {
         workerRef.current = null;
       };
 
+      // Without a worker the page itself does the work, which would freeze it on big texts.
+      const runWithoutWorker = () =>
+        request.text.length > INLINE_LIMIT_CHARS
+          ? { status: 'error', error: NO_WORKER_MESSAGE }
+          : runInline(request);
+
       if (workerBrokenRef.current) {
-        finish(runInline(request));
+        finish(runWithoutWorker());
         return;
       }
 
@@ -89,9 +98,9 @@ export function useTransformRunner(request) {
           );
         };
         worker.onerror = () => {
-          workerBrokenRef.current = true;
+          // One crash does not mean workers are unusable: the next request gets a fresh one.
           dropWorker();
-          finish(runInline(request));
+          finish(runWithoutWorker());
         };
         busyRef.current = true;
         timeoutRef.current = setTimeout(() => {
@@ -102,7 +111,7 @@ export function useTransformRunner(request) {
       } catch {
         workerBrokenRef.current = true;
         dropWorker();
-        finish(runInline(request));
+        finish(runWithoutWorker());
       }
     };
 

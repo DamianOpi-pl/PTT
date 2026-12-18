@@ -26,8 +26,11 @@ function binaryToBytes(binary) {
   return bytes;
 }
 
+// Half of a damaged emoji; encodeURIComponent refuses it, so it becomes the "unknown character" mark.
+const LONE_SURROGATE_RE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
 function percentEncode(text, safeChars) {
-  const encoded = encodeURIComponent(text).replace(
+  const encoded = encodeURIComponent(text.replace(LONE_SURROGATE_RE, '\uFFFD')).replace(
     EXTRA_RESERVED_RE,
     (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`
   );

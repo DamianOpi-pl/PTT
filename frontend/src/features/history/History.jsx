@@ -61,13 +61,13 @@ export default function History() {
     }
   };
 
-  // eslint-disable-next-line no-unused-vars
-  const handleRerun = async (_id) => {
+  /** Open the tool again with the saved text and options filled in. */
+  const handleRerun = async (id) => {
     try {
-      // This navigates to the main transform page
-      // In a more complete implementation, we'd pass the rerun data
-      navigate('/');
-      // Could store rerun data in localStorage or context to populate the transform form
+      const item = await historyAPI.getOne(id);
+      navigate(`/?tool=${encodeURIComponent(item.operation)}`, {
+        state: { text: item.input_text ?? '', parameters: item.parameters ?? {} },
+      });
     } catch (err) {
       setError('Failed to rerun transformation');
       console.error('Rerun error:', err);

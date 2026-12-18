@@ -5,7 +5,7 @@ const CATEGORY = 'Format';
 
 const WORD_FIRST_LETTER_RE = /(?<![\p{L}\p{N}_'’])\p{L}/gu;
 // Start of text, after sentence punctuation, or after an empty line.
-const SENTENCE_START_RE = /(^|[.!?…]["'”’)\]]*\s+|\n[ \t]*\n\s*)(["'„“‘([]*)(\p{L})/gu;
+const SENTENCE_START_RE = /(^|[.!?…]["'”’)\]]*\s+|(?<!\n)\n[ \t]*\n\s*)(["'„“‘([]*)(\p{L})/gu;
 
 const uppercase = {
   name: 'uppercase',

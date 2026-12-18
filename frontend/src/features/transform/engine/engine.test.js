@@ -240,3 +240,80 @@ test('stats count characters as people see them (roughly) and helpers work', () 
   assert.deepEqual(countStats('a b\nc 👍\n'), { lines: 2, words: 4, characters: 8 });
   assert.equal(decodeEscapes('a\\tb\\\\n'), 'a\tb\\n');
 });
+
+// --- Regression tests for problems found in review ---
+
+function assertFast(fn, limitMs, label) {
+  const started = performance.now();
+  fn();
+  const elapsed = performance.now() - started;
+  assert.ok(elapsed < limitMs, `${label} took ${Math.round(elapsed)} ms`);
+}
+
+test('json formatting never changes the data itself', () => {
+  const source = '{"id":12345678901234567890,"price":1.10,"s":"a, b: {c} \\" [d]","e":{},"l":[ ],"n":[1,-2.5e3,null,true]}';
+  assert.equal(
+    run('format_json', source),
+    '{\n  "id": 12345678901234567890,\n  "price": 1.10,\n  "s": "a, b: {c} \\" [d]",\n  "e": {},\n  "l": [],\n  "n": [\n    1,\n    -2.5e3,\n    null,\n    true\n  ]\n}'
+  );
+  assert.equal(run('format_json', ` ${source} `, { mode: 'Compact (one line)' }), source.replace('[ ]', '[]'));
+  assert.equal(run('format_json', '\uFEFF{"a": 1}', { mode: 'Compact (one line)' }), '{"a":1}');
+  assert.equal(run('format_json', '"just text"'), '"just text"');
+  assert.throws(() => run('format_json', '{"a": 1,}'), /not valid JSON/);
+});
+
+test('clean up keeps emoji families and joiners inside words', () => {
+  assert.equal(run('clean_whitespace', 'a\u200Bb 👨\u200D👩\u200D👧 می\u200Cخواهم'), 'ab 👨\u200D👩\u200D👧 می\u200Cخواهم');
+});
+
+test('remove accents only touches Latin letters', () => {
+  assert.equal(run('remove_diacritics', 'Zażółć crème が ё й ❤️'), 'Zazolc creme が ё й ❤️');
+});
+
+test('extract: numbers, links and e-mails', () => {
+  const numbers = (text) => run('extract_matches', text, { what: 'Numbers', unique: false }).split('\n');
+  assert.deepEqual(numbers('Items: 1,2,3 date 2024-01-05'), ['1', '2', '3', '2024', '01', '05']);
+  assert.deepEqual(numbers('1,234,567.89 and 1.234.567,89 and 3,14 and -5 and 1 000'), [
+    '1,234,567.89', '1.234.567,89', '3,14', '-5', '1', '000',
+  ]);
+  assert.equal(
+    run('extract_matches', 'See https://en.wikipedia.org/wiki/Foo_(bar), (https://x.pl/A) and https://x.pl/a.', { what: 'Links (URLs)' }),
+    'https://en.wikipedia.org/wiki/Foo_(bar)\nhttps://x.pl/A\nhttps://x.pl/a'
+  );
+  assert.equal(run('extract_matches', 'A@x.pl a@x.pl <b@y.com>'), 'A@x.pl\nb@y.com');
+});
+
+test('built-in patterns stay fast on text without spaces', () => {
+  assertFast(() => run('extract_matches', 'a.'.repeat(150000)), 1000, 'e-mail scan');
+  assertFast(() => run('sentence_case', `a${'\n'.repeat(100000)}!`), 1000, 'sentence case');
+  assertFast(() => countStats('word '.repeat(400000)), 1000, 'stats');
+  assert.equal(countStats(' a\u00A0b\n\tc  ').words, 3);
+});
+
+test('regex mode accepts escapes that other editors allow', () => {
+  assert.equal(run('find_replace', 'a@b_c', { find: '\\@|\\_', replace: '-', use_regex: true }), 'a-b-c');
+  assert.throws(() => run('find_replace', 'a', { find: '(', use_regex: true }), /pattern is not valid/);
+});
+
+test('column ranges are bounded', () => {
+  assert.throws(() => parseColumnSpec('1-2000000000'), /column/);
+  assert.equal(parseColumnSpec('1-500').length, 500);
+});
+
+test('url encoding survives broken characters', () => {
+  assert.equal(run('url_encode', 'a\uD83Db'), 'a%EF%BF%BDb');
+});
+
+test('file decoding picks a sensible encoding', async () => {
+  const { decodeBytes } = await import('./fileIO.js');
+  const bytes = (...values) => Uint8Array.from(values);
+  const ascii = (text) => [...text].map((ch) => ch.charCodeAt(0));
+  // "zażółć" in Windows-1250 and "ąśź" in ISO-8859-2
+  assert.deepEqual(decodeBytes(bytes(0x7a, 0x61, 0xbf, 0xf3, 0xb3, 0xe6)), { text: 'zażółć', encoding: 'Windows-1250' });
+  assert.deepEqual(decodeBytes(bytes(0xb1, 0xb6, 0xbc)), { text: 'ąśź', encoding: 'ISO-8859-2' });
+  assert.deepEqual(decodeBytes(bytes(0xb9, 0x9c, 0x9f)), { text: 'ąśź', encoding: 'Windows-1250' });
+  // One damaged byte in a large UTF-8 file must not turn the whole file into gibberish.
+  const large = decodeBytes(bytes(...new TextEncoder().encode('zażółć '.repeat(1000)), 0xff, ...ascii(' end')));
+  assert.equal(large.encoding, 'UTF-8');
+  assert.ok(large.text.startsWith('zażółć zażółć') && large.text.endsWith('\uFFFD end'));
+});
