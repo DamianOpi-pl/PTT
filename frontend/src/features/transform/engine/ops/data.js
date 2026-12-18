@@ -32,6 +32,7 @@ const DETECT_SAMPLE_LINES = 50;
 // Rows may be ragged, but a comma is also a decimal mark, so it has to show up almost everywhere.
 const MIN_SHARE_OF_LINES = 0.5;
 const MIN_SHARE_FOR_COMMA = 0.9;
+const MIN_WIDE_COLUMNS = 3;
 
 /**
  * Work out the separator from the first rows: it has to split (nearly) every row, and a separator
@@ -46,11 +47,14 @@ export function detectDelimiter(lines) {
       delimiter,
       columns: Math.max(0, ...sizes),
       regular: sizes.every((size) => size === sizes[0]),
+      // Every row that is split at all has the same 3+ cells: a table, not a list of decimals.
+      wideTable: new Set(sizes.filter((size) => size > 1)).size === 1 && Math.max(0, ...sizes) >= MIN_WIDE_COLUMNS,
       share: sizes.filter((size) => size > 1).length / Math.max(1, sizes.length),
     };
   }).filter(
     (candidate) =>
-      candidate.share >= (candidate.delimiter === ',' ? MIN_SHARE_FOR_COMMA : MIN_SHARE_OF_LINES)
+      candidate.share >=
+      (candidate.delimiter === ',' && !candidate.wideTable ? MIN_SHARE_FOR_COMMA : MIN_SHARE_OF_LINES)
   );
   const best = [...candidates].sort(
     (x, y) => Number(y.regular) - Number(x.regular) || y.columns - x.columns
@@ -189,6 +193,14 @@ export function detectDecimalMark(cells) {
 
 function isNumberCell(cell) {
   return compactNumber(cell ?? '') !== '';
+}
+
+/**
+ * A one-cell row holding a number: the first line of a plain list of numbers, never a header.
+ * (In a real table a numeric header such as "2024" is common, so there the tick box decides.)
+ */
+function isLoneNumber(cells) {
+  return cells.length === 1 && isNumberCell(cells[0]);
 }
 
 /** "1 234,50 zł", "$1,234.50" or "-4,5" -> a number; null when the cell does not hold one number. */
@@ -435,7 +447,7 @@ const sortByColumn = {
       };
       const sorted = [...keyed].sort(compare).map((entry) => entry.row);
       return p.reverse ? sorted.reverse() : sorted;
-    }, { isData: (cells) => isNumberCell(cells[index]) });
+    }, { isData: isLoneNumber });
   },
 };
 
@@ -493,7 +505,7 @@ const columnTotals = {
   parameters: [
     { name: 'column', type: 'string', default: '1', description: 'Column number with the numbers' },
     DELIMITER_PARAM,
-    { ...HEADER_PARAM, description: 'The first row is a header (skipped, unless it is a number)' },
+    { ...HEADER_PARAM, description: 'The first row is a header (skip it)' },
   ],
   example: { input: 'item;price\nCoffee;12,50\nTea;8\nCake;1 234,00', params: { column: '2' } },
   run: (text, p) => {
@@ -503,8 +515,9 @@ const columnTotals = {
     if (filled.length === 0) return '';
     const delimiter = DELIMITERS[p.delimiter] ?? detectDelimiterOrNone(filled);
     const allCells = filled.map((line) => splitCells(line, delimiter)[index] ?? '');
-    // A first row that is itself a number is data, even with "header" ticked.
-    const cells = allCells.slice(p.has_header && !isNumberCell(allCells[0]) ? 1 : 0);
+    // In a plain list a first row that is a number is data, even with "header" ticked.
+    const firstIsData = isLoneNumber(splitCells(filled[0], delimiter));
+    const cells = allCells.slice(p.has_header && !firstIsData ? 1 : 0);
     const decimalMark = detectDecimalMark(cells);
     const numbers = cells.map((cell) => parseLooseNumber(cell, decimalMark)).filter((value) => value !== null);
     if (numbers.length === 0) {

@@ -488,3 +488,16 @@ test('a first row that is a number is data, not a header', () => {
   assert.equal(run('sort_by_column', 'amount\n10\n9'), 'amount\n9\n10');
   assert.equal(run('sort_by_column', 'b\na\nc'), 'b\na\nc');
 });
+
+test('fourth review: title lines and numeric headers', async () => {
+  const { detectDelimiter } = await import('./ops/data.js');
+  assert.equal(detectDelimiter(['Report', 'a,b,c', '1,2,3', '4,5,6']), ',');
+  assert.equal(detectDelimiter(['a,b,c', '1,2,3', '4,5,6', 'Total']), ',');
+  assert.throws(() => detectDelimiter(['12,5', '8', '3,10', '7']), /separated/);
+  assert.equal(
+    run('sort_by_column', '2023;2024;2025\n5;3;1\n2;9;9', { column: '2' }),
+    '2023;2024;2025\n5;3;1\n2;9;9'
+  );
+  assert.equal(run('column_totals', '2023;2024\n5;3\n2;9', { column: '2' }).split('\n')[1], 'Sum: 12');
+  assert.equal(run('column_totals', '12,5\n8').split('\n')[1], 'Sum: 20.5');
+});
