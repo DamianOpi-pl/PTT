@@ -1,6 +1,6 @@
 # Frontend Dockerfile - Multi-stage build
 # Stage 1: Build the React app
-FROM node:18-alpine as build
+FROM node:22-alpine AS build
 
 WORKDIR /app
 
