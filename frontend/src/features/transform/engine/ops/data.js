@@ -28,23 +28,55 @@ const LIST_FORMATS = {
   'a; b; c': (items) => items.join('; '),
 };
 
-function countOccurrences(line, delimiter) {
-  return line.split(delimiter).length - 1;
-}
+const DETECT_SAMPLE_LINES = 50;
+// Rows may be ragged, but a comma is also a decimal mark, so it has to show up almost everywhere.
+const MIN_SHARE_OF_LINES = 0.5;
+const MIN_SHARE_FOR_COMMA = 0.9;
 
+/**
+ * Work out the separator from the first rows: it has to split (nearly) every row, and a separator
+ * that gives every row the same number of cells wins. A list such as "12,5 / 8 / 3,10" has no
+ * separator at all, so it is not mistaken for a two-column table.
+ */
 export function detectDelimiter(lines) {
-  const sample = lines.find((line) => line.trim() !== '') ?? '';
-  const best = AUTO_CANDIDATES.map((delimiter) => ({
-    delimiter,
-    count: countOccurrences(sample, delimiter),
-  })).sort((a, b) => b.count - a.count)[0];
-  if (best.count === 0) {
+  const sample = lines.filter((line) => line.trim() !== '').slice(0, DETECT_SAMPLE_LINES);
+  const candidates = AUTO_CANDIDATES.map((delimiter) => {
+    const sizes = sample.map((line) => parseRow(line, delimiter).length);
+    return {
+      delimiter,
+      columns: Math.max(0, ...sizes),
+      regular: sizes.every((size) => size === sizes[0]),
+      share: sizes.filter((size) => size > 1).length / Math.max(1, sizes.length),
+    };
+  }).filter(
+    (candidate) =>
+      candidate.share >= (candidate.delimiter === ',' ? MIN_SHARE_FOR_COMMA : MIN_SHARE_OF_LINES)
+  );
+  const best = [...candidates].sort(
+    (x, y) => Number(y.regular) - Number(x.regular) || y.columns - x.columns
+  )[0];
+  if (!best) {
     throw new OperationError(
       'Could not tell how the columns are separated. Choose the separator from the list.'
     );
   }
   return best.delimiter;
 }
+
+/** For tools that also make sense on a plain list: no separator means "one value per line". */
+function detectDelimiterOrNone(lines) {
+  try {
+    return detectDelimiter(lines);
+  } catch {
+    return null;
+  }
+}
+
+function splitCells(line, delimiter) {
+  return delimiter === null ? [line] : parseRow(line, delimiter);
+}
+
+const LIST_OUTPUT_DELIMITER = '\t';
 
 /** Split one row into cells; understands "quoted, cells" as used in CSV files. */
 export function parseRow(line, delimiter) {
@@ -172,12 +204,12 @@ function mapTable(text, p, fn, { keepBlankLines = false } = {}) {
   return mapLines(text, (lines) => {
     const first = lines.findIndex((line) => line.trim() !== '');
     if (first === -1) return lines;
-    const delimiter = DELIMITERS[p.delimiter] ?? detectDelimiter(lines);
+    const delimiter = DELIMITERS[p.delimiter] ?? detectDelimiterOrNone(lines);
     // Blank lines above the table stay where they are; the header is the first real row.
     const bodyStart = first + (p.has_header ? 1 : 0);
     const body = lines
       .slice(bodyStart)
-      .map((line) => ({ line, blank: line.trim() === '', cells: parseRow(line, delimiter) }))
+      .map((line) => ({ line, blank: line.trim() === '', cells: splitCells(line, delimiter) }))
       .filter((row) => keepBlankLines || !row.blank);
     return [...lines.slice(0, bodyStart), ...fn(body).map((row) => row.line)];
   });
@@ -420,8 +452,9 @@ const countByColumn = {
     const index = parseSingleColumn(p.column);
     return mapLines(text, (lines) => {
       if (lines.length === 0) return lines;
-      const delimiter = DELIMITERS[p.delimiter] ?? detectDelimiter(lines);
-      const rows = lines.filter((line) => line.trim() !== '').map((line) => parseRow(line, delimiter));
+      const delimiter = DELIMITERS[p.delimiter] ?? detectDelimiterOrNone(lines);
+      const outputDelimiter = delimiter ?? LIST_OUTPUT_DELIMITER;
+      const rows = lines.filter((line) => line.trim() !== '').map((line) => splitCells(line, delimiter));
       const header = p.has_header ? rows.slice(0, 1) : [];
       const counts = new Map();
       for (const cells of rows.slice(header.length)) {
@@ -432,8 +465,8 @@ const countByColumn = {
       }
       const sorted = [...counts.values()].sort((a, b) => b.count - a.count);
       return [
-        ...header.map((cells) => formatRow([cells[index] ?? '', 'count'], delimiter)),
-        ...sorted.map((entry) => formatRow([entry.value, String(entry.count)], delimiter)),
+        ...header.map((cells) => formatRow([cells[index] ?? '', 'count'], outputDelimiter)),
+        ...sorted.map((entry) => formatRow([entry.value, String(entry.count)], outputDelimiter)),
       ];
     });
   },
@@ -463,8 +496,8 @@ const columnTotals = {
     const { lines, eol, trailingNewline } = splitLines(text);
     const filled = lines.filter((line) => line.trim() !== '');
     if (filled.length === 0) return '';
-    const delimiter = DELIMITERS[p.delimiter] ?? detectDelimiter(filled);
-    const cells = filled.slice(p.has_header ? 1 : 0).map((line) => parseRow(line, delimiter)[index] ?? '');
+    const delimiter = DELIMITERS[p.delimiter] ?? detectDelimiterOrNone(filled);
+    const cells = filled.slice(p.has_header ? 1 : 0).map((line) => splitCells(line, delimiter)[index] ?? '');
     const decimalMark = detectDecimalMark(cells);
     const numbers = cells.map((cell) => parseLooseNumber(cell, decimalMark)).filter((value) => value !== null);
     if (numbers.length === 0) {
@@ -487,14 +520,6 @@ const columnTotals = {
 };
 
 const PLACEHOLDER_RE = /\{([^{}\n]+)\}/g;
-
-function detectDelimiterOrNone(lines) {
-  try {
-    return detectDelimiter(lines);
-  } catch {
-    return null; // a plain list: every line is a single value
-  }
-}
 
 const fillTemplate = {
   name: 'fill_template',
@@ -528,7 +553,7 @@ const fillTemplate = {
       const filled = lines.filter((line) => line.trim() !== '');
       if (filled.length === 0) return [];
       const delimiter = DELIMITERS[p.delimiter] ?? detectDelimiterOrNone(filled);
-      const cellsOf = (line) => (delimiter === null ? [line] : parseRow(line, delimiter));
+      const cellsOf = (line) => splitCells(line, delimiter);
       const names = p.has_header ? cellsOf(filled[0]).map((name) => name.trim().toLowerCase()) : [];
       return filled.slice(p.has_header ? 1 : 0).map((line) => {
         const cells = cellsOf(line);

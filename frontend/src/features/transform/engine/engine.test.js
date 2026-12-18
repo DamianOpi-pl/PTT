@@ -466,3 +466,17 @@ test('links inside Polish quotation marks are extracted cleanly', () => {
     'https://x.pl/a\nhttps://y.pl/b\nhttps://z.pl/q'
   );
 });
+
+test('a plain column of values is not mistaken for a table', async () => {
+  const { detectDelimiter } = await import('./ops/data.js');
+  assert.throws(() => detectDelimiter(['12,5', '8', '1 234,00']), /separated/);
+  assert.equal(detectDelimiter(['name,note', 'Anna,"likes tea, coffee"', 'Jan,x']), ',');
+  assert.equal(detectDelimiter(['a;b,c', 'd;e', 'f;g,h,i']), ';');
+  assert.equal(detectDelimiter(['a\tb c', 'd\te f']), '\t');
+  assert.equal(run('column_totals', '12,5\n8\n1 234,00', { has_header: false }).split('\n')[1], 'Sum: 1254.5');
+  assert.equal(run('column_totals', 'price\n12,5\n8').split('\n')[1], 'Sum: 20.5');
+  assert.equal(run('count_by_column', 'Kraków\nGdańsk\nkraków', { has_header: false }), 'Kraków\t2\nGdańsk\t1');
+  assert.equal(run('sort_by_column', '10\n9\n100', { has_header: false }), '9\n10\n100');
+  assert.equal(run('dedupe_by_column', 'a\nA\nb', { has_header: false }), 'a\nb');
+  assert.throws(() => run('extract_column', 'abc\ndef', { columns: '2' }), /separated/);
+});
