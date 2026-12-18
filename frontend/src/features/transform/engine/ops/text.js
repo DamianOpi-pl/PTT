@@ -10,11 +10,15 @@ import {
   splitLines,
 } from '../textUtils.js';
 import { uniqueLines } from './lines.js';
+import { stripHtml } from './html.js';
 
 const CATEGORY = 'Text';
 const ESCAPE_HINT = 'Use \\n for a new line and \\t for a tab';
 const WORD_START = '(?<![\\p{L}\\p{N}_])';
 const WORD_END = '(?![\\p{L}\\p{N}_])';
+// The same idea for patterns that only compile without Unicode mode (where \p{L} is unavailable).
+const PLAIN_WORD_START = '(?<![A-Za-z0-9_\\u00C0-\\uFFFF])';
+const PLAIN_WORD_END = '(?![A-Za-z0-9_\\u00C0-\\uFFFF])';
 
 // Zero-width joiners (U+200C/U+200D) are left alone: emoji families and several scripts need them.
 const INVISIBLE_RE = /[\u200B\u2060\uFEFF\u00AD]/g;
@@ -41,7 +45,7 @@ const GROUPED_NUMBER_RE = /^-?\d{1,3}(?:([.,])\d{3})(?:\1\d{3})*(?:[.,]\d+)?$/;
 /** "(see https://x.pl/a)." -> drop the punctuation that belongs to the sentence, not the link. */
 function trimLink(link) {
   const trimmed = link.replace(TRAILING_PUNCTUATION_RE, '');
-  const unbalanced = trimmed.endsWith(')') && !trimmed.includes('(');
+  const unbalanced = trimmed.endsWith(')') && trimmed.split(')').length > trimmed.split('(').length;
   return unbalanced ? trimLink(trimmed.slice(0, -1)) : trimmed;
 }
 
@@ -49,7 +53,11 @@ function trimLink(link) {
 function splitNumberRun(run) {
   const separators = run.match(/[.,]/g)?.length ?? 0;
   if (separators <= 1 || GROUPED_NUMBER_RE.test(run)) return [run];
-  return run.split(/[.,]/);
+  const mixed = run.includes(',') && run.includes('.');
+  if (!mixed) return run.split(/[.,]/);
+  // "1.5,2.5,3.5": the first mark is the decimal mark, the other one separates the numbers.
+  const decimalMark = run[run.search(/[.,]/)];
+  return run.split(decimalMark === ',' ? '.' : ',');
 }
 
 const EXTRACT_CLEANUP = {
@@ -61,14 +69,15 @@ const CASE_INSENSITIVE_KINDS = new Set(['Email addresses']);
 
 function buildFindPattern(p) {
   const typed = p.use_regex ? p.find : escapeRegExp(decodeEscapes(p.find));
-  const source = p.whole_word ? `${WORD_START}(?:${typed})${WORD_END}` : typed;
+  const wrap = (start, end) => (p.whole_word ? `${start}(?:${typed})${end}` : typed);
+  const source = wrap(WORD_START, WORD_END);
   const flags = p.case_sensitive ? 'g' : 'gi';
   try {
     return new RegExp(source, `${flags}u`);
   } catch {
     // Strict mode rejects harmless escapes such as \@ or \_ that other editors accept.
     try {
-      return new RegExp(source, flags);
+      return new RegExp(wrap(PLAIN_WORD_START, PLAIN_WORD_END), flags);
     } catch (error) {
       throw new OperationError(`The pattern is not valid: ${error.message}`);
     }
@@ -310,4 +319,5 @@ export const TEXT_OPERATIONS = [
   trimLines,
   addPrefixSuffix,
   removeDiacritics,
+  stripHtml,
 ];

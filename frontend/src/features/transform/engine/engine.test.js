@@ -22,7 +22,7 @@ test('every operation is well formed and its example runs', () => {
 
 test('every operation survives empty text and a large input', () => {
   const big = 'Zażółć gęślą jaźń 12345;lorem;ipsum 👍\r\n'.repeat(20000);
-  const filled = { find: 'a', keywords: 'a', search_text: 'a', other: 'a' };
+  const filled = { find: 'a', keywords: 'a', search_text: 'a', other: 'a', template: '{1}' };
   for (const op of OPERATIONS) {
     if (op.name === 'base64_decode' || op.name === 'format_json') continue;
     assert.equal(typeof run(op.name, '', filled), 'string', `empty: ${op.name}`);
@@ -346,4 +346,72 @@ test('a file can be re-read in an encoding chosen by the user', async () => {
   assert.equal(decodeBytes(bytes).encoding, 'Windows-1250');
   assert.ok(ENCODING_CHOICES.includes(decodeBytes(bytes).encoding));
   assert.throws(() => decodeBytes(bytes, 'made-up'), /encoding/i);
+});
+
+test('remove html keeps the words and drops the markup', () => {
+  const html = '<div class="a"><h1>Tytuł &amp; reszta</h1><p>Zażółć <b>gęślą</b>&nbsp;jaźń<br>druga &lt;linia&gt; &#8211; &#x142;</p>'
+    + '<script>var x = "<p>nie</p>";</script><style>p { color: red }</style><ul><li>jeden</li><li>dwa</li></ul></div>';
+  assert.equal(run('strip_html', html), 'Tytuł & reszta\nZażółć gęślą jaźń\ndruga <linia> – ł\njeden\ndwa');
+  assert.equal(run('strip_html', 'a < b and c > d'), 'a < b and c > d');
+  assert.equal(run('strip_html', '<script>never closed'), '');
+  assertFast(() => run('strip_html', '<script>'.repeat(200000)), 1000, 'strip html');
+});
+
+test('fill a template once per row', () => {
+  const rows = 'Anna;Kraków\nJan;"Łódź; centrum"\n\n';
+  assert.equal(
+    run('fill_template', rows, { template: 'Hello {1} from {2}! ({line}) {9} {x}' }),
+    'Hello Anna from Kraków! (Anna;Kraków) {9} {x}\nHello Jan from Łódź; centrum! (Jan;"Łódź; centrum") {9} {x}\n'
+  );
+  assert.equal(
+    run('fill_template', 'name,city\nAnna,Kraków', { template: "UPDATE t SET city='{city}' WHERE name='{Name}';\\n--", has_header: true }),
+    "UPDATE t SET city='Kraków' WHERE name='Anna';\n--"
+  );
+  assert.equal(run('fill_template', 'single\nvalues', { template: '[{1}]' }), '[single]\n[values]');
+});
+
+// --- Second review round ---
+
+test('numbers in a column: the decimal mark is worked out from the whole column', () => {
+  const sum = (cells) => run('column_totals', cells.join('\n'), { column: '1', has_header: false, delimiter: 'Tab' }).split('\n')[1];
+  assert.equal(sum(['1,234', '2,500']), 'Sum: 3734');
+  assert.equal(sum(['$1,234', '0.50']), 'Sum: 1234.5');
+  assert.equal(sum(['1.234', '0,5']), 'Sum: 1234.5');
+  assert.equal(sum(['1,234', '0,5']), 'Sum: 1.734');
+  assert.equal(sum(['12.5', '1.25']), 'Sum: 13.75');
+  assert.equal(sum(['v1.2.3', '7']), 'Sum: 7');
+});
+
+test('sort by column sorts real numbers by value', () => {
+  const sorted = run('sort_by_column', ['-5', '3', '1.10', 'abc', '1.5', '-10'].join('\n'), { column: '1', has_header: false, delimiter: 'Tab' });
+  assert.equal(sorted, ['-10', '-5', '1.10', '1.5', '3', 'abc'].join('\n'));
+  assert.equal(
+    run('sort_by_column', 'p\n1 200,50 zł\n99,90 zł\n1 000 zł', { column: '1', delimiter: 'Tab' }),
+    'p\n99,90 zł\n1 000 zł\n1 200,50 zł'
+  );
+});
+
+test('extract numbers keeps decimals in a comma-separated row', () => {
+  const numbers = (text) => run('extract_matches', text, { what: 'Numbers', unique: false }).split('\n');
+  assert.deepEqual(numbers('1.5,2.5,3.5'), ['1.5', '2.5', '3.5']);
+  assert.deepEqual(numbers('1,5.2,5.3,5'), ['1,5', '2,5', '3,5']);
+  assert.deepEqual(numbers('12.05.2024'), ['12', '05', '2024']);
+});
+
+test('small edge cases from review', () => {
+  assert.throws(() => run('keep_lines', 'a\nb', { count: '  ' }), /whole number/);
+  assert.equal(
+    run('extract_matches', '(see https://x.pl/a_(b)). And (https://x.pl/c).', { what: 'Links (URLs)' }),
+    'https://x.pl/a_(b)\nhttps://x.pl/c'
+  );
+  assert.equal(
+    run('find_replace', 'a@b @ c', { find: '\\@', replace: '#', use_regex: true, whole_word: true }),
+    'a@b # c'
+  );
+});
+
+test('table tools respect blank lines', () => {
+  assert.equal(run('dedupe_by_column', 'n,e\na,X\nb,x\n\nc,y', { column: '2' }), 'n,e\na,X\n\nc,y');
+  assert.equal(run('dedupe_by_column', '\nn,e\na,X\nb,x', { column: '2' }), '\nn,e\na,X');
+  assert.equal(run('sort_by_column', '\nn,e\nb,2\n\na,1', { column: '1' }), '\nn,e\na,1\nb,2');
 });

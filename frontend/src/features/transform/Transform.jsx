@@ -58,8 +58,9 @@ export default function Transform() {
   const { isAuthenticated } = useAuth();
   // The selected tool lives in the address (?tool=sort_lines) so it can be bookmarked and shared.
   const [searchParams, setSearchParams] = useSearchParams();
-  const [fallbackOperation] = useState(loadLastOperation);
-  const operation = getOperation(searchParams.get(TOOL_PARAM)) ?? fallbackOperation;
+  // Without ?tool= in the address (e.g. after clicking the logo) stay on the tool used last.
+  const [lastOperation, setLastOperation] = useState(loadLastOperation);
+  const operation = getOperation(searchParams.get(TOOL_PARAM)) ?? lastOperation;
   // The opened file: { name, file, encoding }. Kept so it can be re-read in another encoding.
   const [source, setSource] = useState(null);
   // Options are kept per tool, so switching tools and coming back does not lose them.
@@ -142,10 +143,19 @@ export default function Transform() {
     );
   };
 
+  /**
+   * A text box always reports "\n" line breaks. Files from Windows use "\r\n", so put those
+   * back; otherwise merely clicking into the box would count as an edit and change the file.
+   */
+  const readBox = () => {
+    const value = inputRef.current.value;
+    return currentText.includes('\r\n') ? value.replace(/\n/g, '\r\n') : value;
+  };
+
   const flushInput = () => {
     clearTimeout(syncTimerRef.current);
     if (inputRef.current && !isLargeInput) {
-      commitInput(inputRef.current.value);
+      commitInput(readBox());
     }
   };
 
@@ -155,16 +165,20 @@ export default function Transform() {
    */
   const commitPendingInput = () => {
     clearTimeout(syncTimerRef.current);
-    if (!inputRef.current || isLargeInput || inputRef.current.value === currentText) return false;
-    commitInput(inputRef.current.value);
+    if (!inputRef.current || isLargeInput) return false;
+    const typed = readBox();
+    if (typed === currentText) return false;
+    commitInput(typed);
     showToast('Updating the result — try again in a moment');
     return true;
   };
 
   const handleInputChange = () => {
+    // The text is no longer what the file held, so re-reading the file must not replace it.
+    if (source) setSource(null);
     clearTimeout(syncTimerRef.current);
     syncTimerRef.current = setTimeout(() => {
-      if (inputRef.current) commitInput(inputRef.current.value);
+      if (inputRef.current) commitInput(readBox());
     }, INPUT_SYNC_MS);
   };
 
@@ -186,6 +200,7 @@ export default function Transform() {
       ? pasted
       : box.value.slice(0, box.selectionStart) + pasted + box.value.slice(box.selectionEnd);
     replaceInput(combined);
+    setSource(null);
     showToast(`Pasted ${formatCount(pasted.length)} characters`);
   };
 
@@ -194,6 +209,7 @@ export default function Transform() {
     setSearchParams({ [TOOL_PARAM]: next.name });
     setError('');
     rememberOperation(next.name);
+    setLastOperation(next);
   };
 
   /** Fill in the tool's sample text so a new user can see what it does. */

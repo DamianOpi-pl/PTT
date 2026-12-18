@@ -2,7 +2,7 @@
  * Operations for lists and table-like data (CSV exports, spreadsheets, JSON).
  */
 import { reformatJson } from './jsonFormat.js';
-import { OperationError, compareKey, joinLines, mapLines, splitLines } from '../textUtils.js';
+import { OperationError, compareKey, decodeEscapes, joinLines, mapLines, splitLines } from '../textUtils.js';
 
 const CATEGORY = 'Data';
 
@@ -116,17 +116,66 @@ function parseSingleColumn(spec) {
   return columns[0];
 }
 
+const NUMBER_CHARS_RE = /[^\d.,-]/g;
+const OTHER_MARK = { ',': '.', '.': ',' };
+
+function compactNumber(cell) {
+  return cell.replace(NUMBER_CHARS_RE, '');
+}
+
+function countOf(text, mark) {
+  return text.split(mark).length - 1;
+}
+
+/** What one cell reveals about the decimal mark of its column: ',' or '.', or null if it could be either. */
+function decimalMarkHint(compact) {
+  const commas = countOf(compact, ',');
+  const dots = countOf(compact, '.');
+  if (commas > 0 && dots > 0) return compact.lastIndexOf(',') > compact.lastIndexOf('.') ? ',' : '.';
+  if (commas + dots === 0) return null;
+  const mark = commas > 0 ? ',' : '.';
+  if (commas + dots > 1) return OTHER_MARK[mark]; // used several times: it groups thousands
+  const digitsAfter = compact.length - compact.lastIndexOf(mark) - 1;
+  return digitsAfter === 3 ? null : mark; // "1,234" alone could be 1234 or 1.234
+}
+
+/**
+ * Decide whether a column writes decimals with a comma or a dot by looking at all of its cells.
+ * Returns null when nothing settles it; lone marks such as "1,234" are then read as thousands.
+ */
+export function detectDecimalMark(cells) {
+  for (const cell of cells) {
+    const hint = decimalMarkHint(compactNumber(cell));
+    if (hint) return hint;
+  }
+  return null;
+}
+
+/** "1 234,50 zł", "$1,234.50" or "-4,5" -> a number; null when the cell does not hold one number. */
+export function parseLooseNumber(cell, decimalMark) {
+  const compact = compactNumber(cell);
+  const [whole, fraction, ...rest] = decimalMark ? compact.split(decimalMark) : [compact];
+  if (rest.length > 0 || !/\d/.test(compact)) return null;
+  const grouped = /^-?\d{1,3}(?:[.,]\d{3})+$/.test(whole);
+  if (!grouped && !/^-?\d*$/.test(whole)) return null;
+  if (fraction !== undefined && !/^\d*$/.test(fraction)) return null;
+  const value = Number(`${whole.replace(/[.,]/g, '')}.${fraction ?? ''}0`);
+  return Number.isFinite(value) ? value : null;
+}
+
 /** Split rows into an optional header and the body, run `fn` on parsed body rows, and reassemble. */
-function mapTable(text, p, fn) {
+function mapTable(text, p, fn, { keepBlankLines = false } = {}) {
   return mapLines(text, (lines) => {
-    if (lines.length === 0) return lines;
+    const first = lines.findIndex((line) => line.trim() !== '');
+    if (first === -1) return lines;
     const delimiter = DELIMITERS[p.delimiter] ?? detectDelimiter(lines);
-    const header = p.has_header ? lines.slice(0, 1) : [];
+    // Blank lines above the table stay where they are; the header is the first real row.
+    const bodyStart = first + (p.has_header ? 1 : 0);
     const body = lines
-      .slice(header.length)
-      .filter((line) => line.trim() !== '')
-      .map((line) => ({ line, cells: parseRow(line, delimiter) }));
-    return [...header, ...fn(body).map((row) => row.line)];
+      .slice(bodyStart)
+      .map((line) => ({ line, blank: line.trim() === '', cells: parseRow(line, delimiter) }))
+      .filter((row) => keepBlankLines || !row.blank);
+    return [...lines.slice(0, bodyStart), ...fn(body).map((row) => row.line)];
   });
 }
 
@@ -303,15 +352,17 @@ const dedupeByColumn = {
   },
   run: (text, p) => {
     const index = parseSingleColumn(p.column);
-    return mapTable(text, p, (rows) => {
+    const dedupe = (rows) => {
       const seen = new Set();
       return rows.filter((row) => {
+        if (row.blank) return true;
         const key = compareKey(row.cells[index] ?? '', { caseInsensitive: p.case_insensitive, trim: true });
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
       });
-    });
+    };
+    return mapTable(text, p, dedupe, { keepBlankLines: true });
   },
 };
 
@@ -332,7 +383,16 @@ const sortByColumn = {
     const index = parseSingleColumn(p.column);
     const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'accent' });
     return mapTable(text, p, (rows) => {
-      const sorted = [...rows].sort((a, b) => collator.compare(a.cells[index] ?? '', b.cells[index] ?? ''));
+      const values = rows.map((row) => row.cells[index] ?? '');
+      const decimalMark = detectDecimalMark(values);
+      const keyed = rows.map((row, i) => ({ row, value: values[i], number: parseLooseNumber(values[i], decimalMark) }));
+      // Real numbers go first, by value; everything else follows in alphabetical order.
+      const compare = (a, b) => {
+        if (a.number !== null && b.number !== null) return a.number - b.number;
+        if (a.number !== null || b.number !== null) return a.number !== null ? -1 : 1;
+        return collator.compare(a.value, b.value);
+      };
+      const sorted = [...keyed].sort(compare).map((entry) => entry.row);
       return p.reverse ? sorted.reverse() : sorted;
     });
   },
@@ -375,26 +435,7 @@ const countByColumn = {
   },
 };
 
-const NUMBER_CHARS_RE = /[^\d.,-]/g;
 const TOTALS_DECIMALS = 6;
-
-/** "1 234,50 zł", "$1,234.50" or "-4,5" -> a number; null when the cell holds no number. */
-export function parseLooseNumber(cell) {
-  const compact = cell.replace(NUMBER_CHARS_RE, '');
-  if (!/\d/.test(compact)) return null;
-  const lastComma = compact.lastIndexOf(',');
-  const lastDot = compact.lastIndexOf('.');
-  const commas = compact.split(',').length - 1;
-  const dots = compact.split('.').length - 1;
-  // With both marks the last one is the decimal mark; a mark used several times groups thousands.
-  const decimalMark =
-    commas > 0 && dots > 0 ? (lastComma > lastDot ? ',' : '.') : commas === 1 ? ',' : dots === 1 ? '.' : '';
-  const normalized = [...compact]
-    .map((ch) => (ch === decimalMark ? '.' : ch === ',' || ch === '.' ? '' : ch))
-    .join('');
-  const value = Number(normalized);
-  return Number.isFinite(value) ? value : null;
-}
 
 function formatTotal(value) {
   return String(Number(value.toFixed(TOTALS_DECIMALS)));
@@ -420,7 +461,8 @@ const columnTotals = {
     if (filled.length === 0) return '';
     const delimiter = DELIMITERS[p.delimiter] ?? detectDelimiter(filled);
     const cells = filled.slice(p.has_header ? 1 : 0).map((line) => parseRow(line, delimiter)[index] ?? '');
-    const numbers = cells.map(parseLooseNumber).filter((value) => value !== null);
+    const decimalMark = detectDecimalMark(cells);
+    const numbers = cells.map((cell) => parseLooseNumber(cell, decimalMark)).filter((value) => value !== null);
     if (numbers.length === 0) {
       throw new OperationError('There are no numbers in this column. Check the column number and the separator.');
     }
@@ -440,7 +482,65 @@ const columnTotals = {
   },
 };
 
+const PLACEHOLDER_RE = /\{([^{}\n]+)\}/g;
+
+function detectDelimiterOrNone(lines) {
+  try {
+    return detectDelimiter(lines);
+  } catch {
+    return null; // a plain list: every line is a single value
+  }
+}
+
+const fillTemplate = {
+  name: 'fill_template',
+  label: 'FILL A TEMPLATE',
+  category: CATEGORY,
+  description:
+    'Writes your sentence once for every row, putting the row\'s values in place of {1}, {2}… — for messages, links, or commands made from a list.',
+  keywords: ['mail merge', 'generate', 'repeat', 'placeholder', 'for each row', 'sql', 'bulk', 'template', 'serial letter'],
+  parameters: [
+    {
+      name: 'template',
+      type: 'text',
+      required: true,
+      description: 'Template — {1} is the first column, {2} the second, {line} the whole row',
+    },
+    DELIMITER_PARAM,
+    {
+      name: 'has_header',
+      type: 'boolean',
+      default: false,
+      description: 'The first row is a header (then {column name} works too)',
+    },
+  ],
+  example: {
+    input: 'Anna;anna@example.com\nJan;jan@example.com',
+    params: { template: 'Dear {1}, we will write to you at {2}.' },
+  },
+  run: (text, p) => {
+    const template = decodeEscapes(p.template);
+    return mapLines(text, (lines) => {
+      const filled = lines.filter((line) => line.trim() !== '');
+      if (filled.length === 0) return [];
+      const delimiter = DELIMITERS[p.delimiter] ?? detectDelimiterOrNone(filled);
+      const cellsOf = (line) => (delimiter === null ? [line] : parseRow(line, delimiter));
+      const names = p.has_header ? cellsOf(filled[0]).map((name) => name.trim().toLowerCase()) : [];
+      return filled.slice(p.has_header ? 1 : 0).map((line) => {
+        const cells = cellsOf(line);
+        return template.replace(PLACEHOLDER_RE, (placeholder, key) => {
+          const name = key.trim().toLowerCase();
+          if (name === 'line') return line;
+          const index = /^\d+$/.test(name) ? Number(name) - 1 : names.indexOf(name);
+          return cells[index] ?? placeholder;
+        });
+      });
+    });
+  },
+};
+
 export const DATA_OPERATIONS = [
+  fillTemplate,
   extractColumn,
   sortByColumn,
   dedupeByColumn,

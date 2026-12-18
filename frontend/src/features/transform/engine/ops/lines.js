@@ -339,7 +339,7 @@ const keepLines = {
   example: { input: 'header\nrow 1\nrow 2\nrow 3', params: { mode: 'Remove the first lines', count: '1' } },
   run: (text, p) => {
     const count = Number(p.count.trim());
-    if (!Number.isInteger(count) || count < 0) {
+    if (p.count.trim() === '' || !Number.isInteger(count) || count < 0) {
       throw new OperationError('"How many lines" must be a whole number, for example 10.');
     }
     return mapLines(text, (lines) => (KEEP_MODES[p.mode] ?? KEEP_MODES['Keep the first lines'])(lines, count));
