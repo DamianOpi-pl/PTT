@@ -20,6 +20,7 @@ const LAST_OPERATION_KEY = 'ptt.lastOperation';
 const TOOL_PARAM = 'tool';
 const PAGE_TITLE = 'PTT - Powerful Text Transformer';
 const NO_PARAMETERS = Object.freeze({});
+const LEAVE_WARNING_CHARS = 2000;
 const INPUT_SYNC_MS = 250;
 const TOAST_MS = 2500;
 const CLEAR_CONFIRM_MS = 3000;
@@ -115,6 +116,18 @@ export default function Transform() {
       document.title = PAGE_TITLE;
     };
   }, [operation]);
+
+  // Closing or reloading the tab would throw the work away, so ask first when there is real work.
+  const hasUnsavedWork = steps.length > 1 || currentText.length > LEAVE_WARNING_CHARS;
+  useEffect(() => {
+    if (!hasUnsavedWork) return undefined;
+    const warn = (event) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [hasUnsavedWork]);
 
   const showToast = (message) => {
     clearTimeout(toastTimerRef.current);

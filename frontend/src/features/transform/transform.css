@@ -902,8 +902,9 @@
     max-height: 300px;
     border-right: none;
     border-bottom: 1px solid var(--border);
-    padding: 2rem 1.5rem;
-    position: relative;
+    padding: var(--space-4) var(--space-4);
+    /* Stacked above the tool: no longer sticky, so it must not keep the navbar offset. */
+    position: static;
   }
 
   .operation-category {
