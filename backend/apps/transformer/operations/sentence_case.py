@@ -13,7 +13,8 @@ class SentenceCaseOperation(BaseOperation):
             return text
         lowered = text.lower()
         result = re.sub(
-            r'(^|(?<=[.!?])\s+)([a-z])',
+            # [^\W\d_] matches any letter, including non-English ones such as ż or ó
+            r'(^|(?<=[.!?])\s+)([^\W\d_])',
             lambda m: m.group(1) + m.group(2).upper(),
             lowered
         )

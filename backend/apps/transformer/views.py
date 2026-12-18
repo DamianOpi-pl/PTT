@@ -4,13 +4,19 @@ Views for transformer app
 from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
+import logging
+
 from rest_framework.permissions import AllowAny
+from rest_framework.throttling import ScopedRateThrottle
 from .registry import registry
 from .serializers import (
     TransformRequestSerializer,
     TransformResponseSerializer,
     OperationListSerializer
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 class OperationListView(APIView):
@@ -31,6 +37,8 @@ class TransformView(APIView):
     Execute a text transformation operation
     """
     permission_classes = (AllowAny,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = 'transform'
 
     def post(self, request):
         """
@@ -83,8 +91,10 @@ class TransformView(APIView):
                 {'error': f'Invalid parameters: {str(e)}'},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        except Exception as e:
+        except Exception:
+            # Details go to the server log only; never echo internals to the client.
+            logger.exception("Transformation '%s' failed", operation_name)
             return Response(
-                {'error': f'Transformation failed: {str(e)}'},
+                {'error': 'Transformation failed'},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )

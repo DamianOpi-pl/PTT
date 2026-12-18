@@ -23,7 +23,23 @@ class BaseOperation(ABC):
             parameters: Dictionary of operation-specific parameters
         """
         self.parameters = parameters or {}
+        self._validate_parameter_types()
         self.validate_parameters()
+
+    def _validate_parameter_types(self) -> None:
+        """Reject parameter values whose type does not match the schema."""
+        for spec in self.get_parameter_schema():
+            name = spec['name']
+            if name not in self.parameters:
+                continue
+            value = self.parameters[name]
+            kind = spec.get('type')
+            if kind == 'boolean' and not isinstance(value, bool):
+                raise ValueError(f"Parameter '{name}' must be true or false")
+            if kind == 'string' and not isinstance(value, str):
+                raise ValueError(f"Parameter '{name}' must be text")
+            if kind == 'choice' and value not in spec.get('choices', []):
+                raise ValueError(f"Parameter '{name}' must be one of: {', '.join(spec.get('choices', []))}")
 
     @abstractmethod
     def execute(self, text: str) -> str:

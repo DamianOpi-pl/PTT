@@ -166,6 +166,10 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
+    # The transform endpoint is public, so cap how often one client can call it.
+    'DEFAULT_THROTTLE_RATES': {
+        'transform': os.getenv('TRANSFORM_THROTTLE_RATE', '60/min'),
+    },
 }
 
 from datetime import timedelta
@@ -198,3 +202,15 @@ else:
     ).split(',')
 
 CORS_ALLOW_CREDENTIALS = True
+
+# ==============================================================================
+# REQUEST BODY SIZE LIMITS
+# ==============================================================================
+
+# Allow large text payloads for text transformation (default: 2.5MB)
+# 10MB supports roughly ~200k lines of text
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024  # 10MB
+
+# DRF reads JSON bodies without consulting DATA_UPLOAD_MAX_MEMORY_SIZE, so the
+# transform endpoint enforces its own limit on the text (in characters).
+TRANSFORM_MAX_TEXT_LENGTH = int(os.getenv('TRANSFORM_MAX_TEXT_LENGTH', 10 * 1000 * 1000))

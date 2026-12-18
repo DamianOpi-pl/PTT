@@ -190,11 +190,24 @@ class Base64DecodeOperationTest(TestCase):
         op = Base64DecodeOperation()
         self.assertEqual(op.execute("aGVsbG8="), "hello")
 
-    def test_invalid_input_returns_error_message(self):
+    def test_invalid_input_raises_instead_of_returning_error_text(self):
         from apps.transformer.operations.base64_decode import Base64DecodeOperation
         op = Base64DecodeOperation()
-        result = op.execute("not valid base64!!!")
-        self.assertIn("Error", result)
+        with self.assertRaises(ValueError):
+            op.execute("not valid base64!!!")
+
+    def test_binary_data_raises(self):
+        from apps.transformer.operations.base64_decode import Base64DecodeOperation
+        with self.assertRaises(ValueError):
+            Base64DecodeOperation().execute("/9j/4AAQ")
+
+    def test_url_safe_alphabet_is_accepted_automatically(self):
+        from apps.transformer.operations.base64_decode import Base64DecodeOperation
+        self.assertEqual(Base64DecodeOperation().execute("8J-YgA"), "\U0001F600")
+
+    def test_missing_padding_and_line_breaks(self):
+        from apps.transformer.operations.base64_decode import Base64DecodeOperation
+        self.assertEqual(Base64DecodeOperation().execute("aGVs\nbG8"), "hello")
 
 
 class UrlEncodeOperationTest(TestCase):
@@ -286,3 +299,96 @@ class FindReplaceEscapeSequencesTest(TestCase):
         })
         result = op.execute("a\nb\nc")
         self.assertEqual(result, "a,b,c")
+
+    def test_case_insensitive_replacement_is_literal(self):
+        """Backslashes and group references in the replacement are plain text"""
+        op = FindReplaceOperation(parameters={
+            'find': 'ala', 'replace': r'C:\\dir \\1 \\g<0>', 'case_sensitive': False
+        })
+        self.assertEqual(op.execute("Ala"), r"C:\dir \1 \g<0>")
+
+
+class UnicodeCaseTest(TestCase):
+    def test_sentence_case_capitalizes_non_ascii_letters(self):
+        from apps.transformer.operations.sentence_case import SentenceCaseOperation
+        self.assertEqual(
+            SentenceCaseOperation().execute("ALA MA KOTA. żaba też! ósmy raz?"),
+            "Ala ma kota. Żaba też! Ósmy raz?",
+        )
+
+    def test_title_case_handles_typographic_apostrophe(self):
+        from apps.transformer.operations.title_case import TitleCaseOperation
+        self.assertEqual(TitleCaseOperation().execute("żółw don’t"), "Żółw Don’t")
+
+
+class ParameterValidationTest(TestCase):
+    def test_wrong_parameter_types_are_rejected(self):
+        from apps.transformer.operations.join_lines import JoinLinesOperation
+        from apps.transformer.operations.filter_contains import FilterContainsOperation
+        from apps.transformer.operations.trim_lines import TrimLinesOperation
+        with self.assertRaises(ValueError):
+            JoinLinesOperation(parameters={'delimiter': 5})
+        with self.assertRaises(ValueError):
+            FilterContainsOperation(parameters={'search_text': 'a', 'case_sensitive': 'false'})
+        with self.assertRaises(ValueError):
+            TrimLinesOperation(parameters={'trim_type': 'sideways'})
+        with self.assertRaises(ValueError):
+            FindReplaceOperation(parameters={'find': None})
+
+    def test_valid_parameters_pass(self):
+        from apps.transformer.operations.join_lines import JoinLinesOperation
+        self.assertEqual(JoinLinesOperation(parameters={'delimiter': '-'}).execute("a\nb"), "a-b")
+
+
+class TransformViewTest(TestCase):
+    def post(self, payload):
+        from rest_framework.test import APIRequestFactory
+        from apps.transformer.views import TransformView
+        request = APIRequestFactory().post('/api/transform/transform/', payload, format='json')
+        return TransformView.as_view()(request)
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+
+    def test_transform_ok(self):
+        response = self.post({'text': 'zażółć', 'operation': 'uppercase'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['output_text'], 'ZAŻÓŁĆ')
+
+    def test_unknown_operation_is_404(self):
+        self.assertEqual(self.post({'text': 'a', 'operation': 'nope'}).status_code, 404)
+
+    def test_bad_parameters_are_400_not_500(self):
+        response = self.post({'text': 'a\nb', 'operation': 'join_lines', 'parameters': {'delimiter': 5}})
+        self.assertEqual(response.status_code, 400)
+
+    def test_invalid_base64_is_400(self):
+        response = self.post({'text': 'not base64!!!', 'operation': 'base64_decode'})
+        self.assertEqual(response.status_code, 400)
+
+    def test_text_over_the_limit_is_rejected(self):
+        with self.settings(TRANSFORM_MAX_TEXT_LENGTH=10):
+            response = self.post({'text': 'x' * 11, 'operation': 'uppercase'})
+        self.assertEqual(response.status_code, 400)
+
+    def test_unexpected_errors_do_not_leak_details(self):
+        from unittest import mock
+        from apps.transformer.operations.uppercase import UppercaseOperation
+        with mock.patch.object(UppercaseOperation, 'execute', side_effect=RuntimeError('secret detail')):
+            response = self.post({'text': 'a', 'operation': 'uppercase'})
+        self.assertEqual(response.status_code, 500)
+        self.assertNotIn('secret detail', str(response.data))
+
+    def test_requests_are_throttled(self):
+        from apps.transformer.views import TransformView
+        with mock_rate(TransformView, '2/min'):
+            codes = [self.post({'text': 'a', 'operation': 'uppercase'}).status_code for _ in range(3)]
+        self.assertEqual(codes, [200, 200, 429])
+
+
+def mock_rate(view, rate):
+    """Temporarily set the throttle rate of a view's scope."""
+    from unittest import mock
+    from rest_framework.throttling import ScopedRateThrottle
+    return mock.patch.object(ScopedRateThrottle, 'THROTTLE_RATES', {view.throttle_scope: rate})

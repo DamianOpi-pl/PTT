@@ -11,4 +11,4 @@ class TitleCaseOperation(BaseOperation):
         import re
         # Capitalize first letter of each word, but don't capitalize after apostrophes
         # (Python's str.title() incorrectly capitalizes "don't" → "Don'T")
-        return re.sub(r"(?<!['\w])(\w)", lambda m: m.group().upper(), text.lower())
+        return re.sub(r"(?<!['’\w])(\w)", lambda m: m.group().upper(), text.lower())

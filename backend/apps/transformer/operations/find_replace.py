@@ -69,4 +69,5 @@ class FindReplaceOperation(BaseOperation):
             return text.replace(find, replace)
         else:
             pattern = re.compile(re.escape(find), re.IGNORECASE)
-            return pattern.sub(replace, text)
+            # A function keeps the replacement literal (no \1 or \g<0> handling).
+            return pattern.sub(lambda _match: replace, text)
